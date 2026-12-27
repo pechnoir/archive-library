@@ -63,6 +63,7 @@ export function Library({ active }: { active: boolean }) {
             <strong>{s.name}</strong>
           </button>
         ))}
+        <a className="lane more" href="#/taobao"><Tribal kind="side" /><strong>Taobao-Helfer</strong><span>Mit Bild suchen, Endpreis rechnen, über einen Agenten bestellen</span><ArrowRight /></a>
         <a className="lane more" href="#/szene"><Tribal kind="side" /><strong>Szene-Guide</strong><span>Was die Richtungen ausmacht und wo es in Berlin billig wird</span><ArrowRight /></a>
       </div>}
 

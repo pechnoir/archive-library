@@ -19,7 +19,7 @@ export interface Item {
   y: string[]; f: string[]; i: string[]; n: string;
 }
 export interface Shop { id: string; name: string; host: string; city: string; zone: 'eu' | 'import'; used?: boolean; updated?: string }
-export interface Catalog { updated: string; shops: Shop[]; items: Item[] }
+export interface Catalog { updated: string; fx?: Record<string, number>; shops: Shop[]; items: Item[] }
 
 export interface Profile {
   alpha: string[]; bottoms: string[]; waist: string[]; shoes: string[];
