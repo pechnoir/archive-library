@@ -1,6 +1,9 @@
 import type { Cat, Catalog, Item, Profile, Shop } from './types';
 import { normSize } from '../scripts/normalize.mjs';
+import { PATTERNS, query } from '../scripts/query.mjs';
 import { like } from './measures';
+
+export { PATTERNS };
 
 export const CATS: { id: Cat; name: string; subs: [string, string][] }[] = [
   { id: 'pants', name: 'Hosen', subs: [['jeans', 'Jeans'], ['cargo', 'Cargos'], ['trousers', 'Stoffhosen'], ['jogger', 'Jogger'], ['shorts', 'Shorts & Jorts']] },
@@ -14,7 +17,7 @@ export const CATS: { id: Cat; name: string; subs: [string, string][] }[] = [
 export const catName = (c: Cat) => CATS.find((x) => x.id === c)!.name;
 
 export const STYLES: { id: string; name: string; text: string; terms: string }[] = [
-  { id: 'baggy', name: 'Enorm baggy', terms: 'super baggy jeans', text: 'So weit, dass der Saum über den Schuh fällt. Kommt aus Skate und Hip-Hop der späten 90er, Marken wie JNCO und Southpole haben es groß gemacht. Achte auf niedrigen Bund und Beinweite, nicht nur auf eine größere Größe.' },
+  { id: 'baggy', name: 'Baggy', terms: 'super baggy jeans', text: 'So weit, dass der Saum über den Schuh fällt. Kommt aus Skate und Hip-Hop der späten 90er, Marken wie JNCO und Southpole haben es groß gemacht. Achte auf niedrigen Bund und Beinweite, nicht nur auf eine größere Größe.' },
   { id: 'china', name: 'China Y2K', terms: 'y2k chinese streetwear', text: 'Labels aus Shenzhen, Guangzhou und Hongkong mischen Y2K mit Waschungen, Stickereien, Schnallen und doppeltem Bund. Oft aufwendiger gemacht als westliche Marken im selben Preisbereich, dafür kommt Einfuhr dazu.' },
   { id: 'berlin', name: 'Berlin', terms: 'berlin streetwear', text: 'Prohibited, NiZED und Namilia sitzen hier. Der Look auf der Straße: weite Hose, enges oder kurzes Oberteil, viel Schwarz, dazu ein Secondhand-Teil, das niemand sonst hat.' },
   { id: 'opium', name: 'Opium & Archive', terms: 'archive waxed jeans', text: 'Dunkel, gewachst, zerstört, asymmetrisch. Angelehnt an Designer-Archive der 2000er, aber mit Teilen, die du dir leisten kannst. Funktioniert am besten mit einer starken Silhouette und wenig Farbe.' },
@@ -78,16 +81,16 @@ export function fits(i: Item, p: Profile): boolean | null {
 export const genderOk = (i: Item, g: Profile['gender']) => g === 'all' || i.g === 'u' || i.g === g;
 
 // ── Suche & Filter ─────────────────────────────────────
-export type Sort = 'mix' | 'rel' | 'new' | 'cheap' | 'exp' | 'sale';
-export interface Filters { q: string; style: string; cat: Cat | ''; sub: string; max: number; mine: boolean; like: boolean; eu: boolean; used: boolean; sale: boolean; shops: string[]; colors: string[]; sort: Sort }
-export const NO_FILTER: Filters = { q: '', style: '', cat: '', sub: '', max: 0, mine: false, like: false, eu: false, used: false, sale: false, shops: [], colors: [], sort: 'mix' };
+export type Sort = 'mix' | 'rel' | 'new' | 'cheap' | 'exp' | 'sale' | 'wide';
+export interface Filters { q: string; mega: boolean; patterns: string[]; style: string; cat: Cat | ''; sub: string; max: number; mine: boolean; like: boolean; eu: boolean; used: boolean; sale: boolean; shops: string[]; colors: string[]; sort: Sort }
+export const NO_FILTER: Filters = { q: '', mega: false, patterns: [], style: '', cat: '', sub: '', max: 0, mine: false, like: false, eu: false, used: false, sale: false, shops: [], colors: [], sort: 'mix' };
 
-const DE_EN: Record<string, string> = { hose: 'pants', hosen: 'pants', jacke: 'jacket', jacken: 'jacket', schuhe: 'shoes', stiefel: 'boots', gürtel: 'belt', rock: 'skirt', kleid: 'dress', hemd: 'shirt', pullover: 'sweater', mütze: 'beanie', tasche: 'bag', kette: 'chain', leder: 'leather', schwarz: 'black', weiß: 'white', blau: 'blue', grau: 'grey', rot: 'red', grün: 'green', braun: 'brown', weit: 'wide', weite: 'wide', stern: 'star', trikot: 'jersey', kapuzenpullover: 'hoodie', trainingsjacke: 'track jacket' };
+const DE_EN: Record<string, string> = { hose: 'pants', hosen: 'pants', jacke: 'jacket', jacken: 'jacket', schuhe: 'shoes', stiefel: 'boots', gürtel: 'belt', rock: 'skirt', kleid: 'dress', hemd: 'shirt', pullover: 'sweater', mütze: 'beanie', tasche: 'bag', kette: 'chain', leder: 'leather', kariert: 'plaid', karo: 'plaid', karierte: 'plaid', gestreift: 'stripe', streifen: 'stripe', tarn: 'camo', camouflage: 'camo', totenkopf: 'skull', flammen: 'flame', cord: 'corduroy', strass: 'rhinestone', nieten: 'studded', schwarz: 'black', weiß: 'white', blau: 'blue', grau: 'grey', rot: 'red', grün: 'green', braun: 'brown', weit: 'wide', weite: 'wide', stern: 'star', trikot: 'jersey', kapuzenpullover: 'hoodie', trainingsjacke: 'track jacket' };
 const hay = new Map<string, string>();
 const haystack = (i: Item) => {
   let h = hay.get(i.id);
   if (!h) {
-    h = `${i.t} ${brandOf(i)} ${shopOf(i).name} ${shopOf(i).city} ${i.y.join(' ')} ${i.f.join(' ')} ${i.k} ${i.c}`.toLowerCase();
+    h = `${i.t} ${brandOf(i)} ${shopOf(i).name} ${shopOf(i).city} ${i.y.join(' ')} ${i.f.join(' ')} ${(i.a ?? []).join(' ')} ${i.v ? 'mega super baggy' : ''} ${i.k} ${i.c}`.toLowerCase();
     hay.set(i.id, h);
   }
   return h;
@@ -102,16 +105,27 @@ function mixRank() {
   const per = new Map<string, Item[]>();
   for (const i of catalog.items) per.set(i.s, [...(per.get(i.s) ?? []), i]);
   for (const [sid, list] of per) {
-    const taste = (i: Item) => hash(i.id) - (i.y.includes('baggy') ? 0.5 : 0) - (i.y.includes('china') || i.y.includes('opium') ? 0.25 : 0) - (i.c === 'pants' ? 0.25 : 0) + (i.c === 'acc' ? 0.4 : 0) + (i.p > 90 ? 0.2 : 0);
+    const taste = (i: Item) => hash(i.id) - (i.y.includes('baggy') ? 0.5 : 0) - (i.v ? 0.3 : 0) - (i.y.includes('china') || i.y.includes('opium') ? 0.25 : 0) - (i.c === 'pants' ? 0.25 : 0) + (i.c === 'acc' ? 0.4 : 0) + (i.p > 90 ? 0.2 : 0);
     const core = list.some((i) => i.y.includes('china')) ? 0.55 : 1;
     list.map((i) => [taste(i), i] as const).sort((a, b) => a[0] - b[0]).forEach(([, i], n) => mix!.set(i.id, (n + hash(sid + n)) * core));
   }
   return mix;
 }
+/** Saum und Oberschenkel in Größe M (oder der nächsten bekannten), rundherum in cm */
+export function legs(i: Item): { size: string; thigh: number; hem: number } | null {
+  const size = i.c === 'pants' && i.k !== 'shorts' && i.m && ['M', 'W32', 'L', 'W31', 'W33', 'W34', 'S'].find((z) => i.m![z]?.[3] || i.m![z]?.[2]);
+  if (!size) return null;
+  const [, hip, thigh, hem] = i.m![size];
+  return { size, thigh: hip && thigh > hip * 0.74 ? 0 : thigh, hem: hem > 90 ? 0 : hem };
+}
+const FLARE = /flare|boot ?cut/i;
+/** Zum Sortieren nach Weite: gemessen vor behauptet, eine Schlaghose zählt nicht als weit */
+const girth = (i: Item) => { const l = legs(i); return l?.hem && !FLARE.test(i.t) ? l.hem + (i.v ? 100 : 0) : i.v ? 100 : 0; };
 export function search(f: Filters, p: Profile, rank?: (list: Item[]) => Item[]): Item[] {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean).map((t) => [t, DE_EN[t]].filter(Boolean) as string[]);
   const out = catalog.items.filter((i) =>
     (!f.cat || i.c === f.cat) && (!f.sub || i.k === f.sub) && (!f.style || i.y.includes(f.style)) &&
+    (!f.mega || !!i.v) && (!f.patterns.length || !!i.a?.some((x) => f.patterns.includes(x))) &&
     (!f.max || i.p <= f.max) && genderOk(i, p.gender) && (!f.mine || fits(i, p) === true) && (!f.like || !!like(i, p.body ?? {})) &&
     (!f.eu || shopOf(i).zone === 'eu') && (!f.used || !!shopOf(i).used) && (!f.sale || !!i.w) &&
     (!f.shops.length || f.shops.includes(i.s)) && (!f.colors.length || i.f.some((c) => f.colors.includes(c))) &&
@@ -121,7 +135,7 @@ export function search(f: Filters, p: Profile, rank?: (list: Item[]) => Item[]):
   const off = (i: Item) => (i.w ? 1 - i.p / i.w : 0);
   const cmp: Record<Exclude<Sort, 'rel'>, (a: Item, b: Item) => number> = {
     mix: (a, b) => m.get(a.id)! - m.get(b.id)!, new: (a, b) => (a.n < b.n ? 1 : a.n > b.n ? -1 : 0),
-    cheap: (a, b) => a.p - b.p, exp: (a, b) => b.p - a.p, sale: (a, b) => off(b) - off(a),
+    cheap: (a, b) => a.p - b.p, exp: (a, b) => b.p - a.p, sale: (a, b) => off(b) - off(a), wide: (a, b) => girth(b) - girth(a) || m.get(a.id)! - m.get(b.id)!,
   };
   return out.sort(cmp[f.sort === 'rel' ? 'mix' : f.sort]);
 }
@@ -145,6 +159,9 @@ function similar(a: Item, b: Item) {
   for (const y of a.y) if (b.y.includes(y)) score += (W.get('#' + y) ?? 0) * 1.2;
   if (a.f.length && b.f.length) score += a.f[0] === b.f[0] || a.f.some((f) => b.f.includes(f)) ? 2 : -1.5;
   if (a.k === b.k) score += 3;
+  // Ein kariertes Teil ersetzt man durch ein kariertes, nicht durch ein schlichtes
+  for (const p of a.a ?? []) score += b.a?.includes(p) ? 6 : -1;
+  if (a.v) score += b.v ? 4 : -1;
   return score;
 }
 export function alternatives(item: Item, p: Profile, limit = 12): Item[] {
@@ -158,25 +175,26 @@ export function alternatives(item: Item, p: Profile, limit = 12): Item[] {
     .slice(0, limit).map(([, i]) => i);
 }
 /** Suchlinks zu Gebraucht-Plattformen, neueste zuerst, wo es geht */
-export function markets(q: string, max: number): { name: string; url: string }[] {
-  const e = encodeURIComponent(q);
+export function markets(q: string, max: number, de = q): { name: string; url: string }[] {
+  const e = encodeURIComponent(q), d = encodeURIComponent(de);
   return [
     { name: 'Vinted', url: `https://www.vinted.de/catalog?search_text=${e}&price_to=${max}&currency=EUR&order=newest_first` },
-    { name: 'Kleinanzeigen', url: `https://www.kleinanzeigen.de/s-preis::${max}/${e.replace(/%20/g, '-')}/k0` },
-    { name: 'Sellpy', url: `https://www.sellpy.de/search?query=${e}` },
+    { name: 'Kleinanzeigen', url: `https://www.kleinanzeigen.de/s-preis::${max}/${d.replace(/%20/g, '-')}/k0` },
+    { name: 'Sellpy', url: `https://www.sellpy.de/search?query=${d}` },
     { name: 'eBay', url: `https://www.ebay.de/sch/i.html?_nkw=${e}&_udhi=${max}&_sop=10` },
   ];
 }
-export function secondHand(i: Item): { name: string; url: string }[] {
-  const kind: Record<string, string> = { jeans: 'jeans', cargo: 'cargo pants', trousers: 'pants', jogger: 'track pants', shorts: 'shorts', jackets: 'jacket', hoodies: 'hoodie', sweats: 'sweater', knit: 'knit sweater', tees: 't-shirt', longsleeves: 'longsleeve', jerseys: 'jersey', shirts: 'shirt', crop: 'top', skirts: 'skirt', dresses: 'dress', shoes: 'shoes', head: 'cap', belts: 'belt', bags: 'bag', jewelry: 'necklace', eyewear: 'sunglasses', other: '' };
+/** Suchworte mit Muster, Schnitt und Art: Englisch für Vinted, eBay, Depop und Grailed, Deutsch für Kleinanzeigen und Sellpy */
+export function wordsFor(i: Item) {
   const W = weights();
-  const extra = words(i).filter((w) => (W.get(w) ?? 0) > 1.5 && !(kind[i.k] ?? '').includes(w)).sort((a, b) => W.get(a)! - W.get(b)!).slice(0, 2);
-  const q = [...extra, kind[i.k]].filter(Boolean).join(' ');
+  return query(i, words(i).filter((w) => (W.get(w) ?? 0) > 1.5).sort((a, b) => W.get(a)! - W.get(b)!));
+}
+export function secondHand(i: Item, q = wordsFor(i)): { name: string; url: string }[] {
   const max = Math.max(5, Math.floor(i.p * 0.8));
   return [
-    ...markets(q, max),
-    { name: 'Depop', url: `https://www.depop.com/search/?q=${encodeURIComponent(q)}` },
-    { name: 'Grailed', url: `https://www.grailed.com/shop?query=${encodeURIComponent(q)}` },
+    ...markets(q.en, max, q.de),
+    { name: 'Depop', url: `https://www.depop.com/search/?q=${encodeURIComponent(q.en)}` },
+    { name: 'Grailed', url: `https://www.grailed.com/shop?query=${encodeURIComponent(q.en)}` },
     { name: 'Bildersuche', url: `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(img(i.i[0], 800))}` },
   ];
 }

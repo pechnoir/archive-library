@@ -2,13 +2,15 @@
 
 Persönliche Kleidungsbibliothek für Y2K, Baggy, China-Streetwear und bezahlbare Archive-Looks. Läuft auf Handy und Desktop und lässt sich als App installieren.
 
-- **Bibliothek:** rund 9.800 Teile aus 83 Shops, sortierbar nach deinem Geschmack, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
+- **Bibliothek:** rund 11.000 Teile aus 88 Shops, sortierbar nach deinem Geschmack, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
 - **Teilseite:** Bilder, Preis, Größen live beim Shop geprüft, Link zum Original, günstigere Alternativen, Gebraucht-Suche
 - **Für dich:** lernt aus Stilen, Bewertungen, Gemerktem, Fits und Schrank; dazu fertige Suchen für Vinted, Kleinanzeigen, Sellpy und eBay
 - **Funde:** Teile von dort mit Link und Screenshot speichern und in Fits benutzen; auf Android auch über „Teilen“
 - **Fits:** Teile frei anordnen, Hintergrund wird automatisch entfernt, Vorschläge in deiner Größe und deinem Budget, Export als Bild
 - **Schrank:** eigene Kleidung mit Foto eintragen, auch mehrere auf einmal; der Hintergrund wird direkt auf dem Gerät entfernt
 - **Lohnt sich das?** zeigt pro Teil, was im Schrank dazu passt, wie viele Fits dazukommen und was du schon ähnlich hast
+- **Mega Baggy:** eigener Filter für Hosen, die deutlich weiter sind als normale Baggys, nach Maßtabelle (Saum ab 66 cm rundherum oder Oberschenkel ab 76 cm in Größe M) oder nach Angabe des Shops
+- **Gebraucht-Suche mit Muster:** Links zu Vinted, Kleinanzeigen und Co. suchen nach Muster, Schnitt und Art des Teils (z. B. „camo baggy cargo pants“)
 - **Maße statt Größen:** vergleicht Maßtabellen der Shops in cm mit deiner Lieblingshose und deinem Lieblingsoberteil
 - **Ein Profil auf allen Geräten:** Abgleich über verschlüsselte, geheime Gists im eigenen GitHub-Konto, einrichten unter „Ich“
 - **Szene-Guide:** Stilrichtungen, Spartipps, Second Hand in Berlin

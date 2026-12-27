@@ -1,11 +1,12 @@
-import { STYLES, byId, catalog, fits, genderOk, hash, shopOf, weights, words } from './catalog';
+import { PATTERNS, STYLES, byId, catalog, fits, genderOk, hash, shopOf, weights, words } from './catalog';
 import type { Item, State } from './types';
 
 /** Merkmale eines Teils mit Gewicht: Stil zählt am meisten, dann Art, Farbe, Wörter, Shop */
-function features(i: Pick<Item, 't' | 'k' | 'y' | 'f' | 's' | 'c'>): [string, number][] {
+function features(i: Pick<Item, 't' | 'k' | 'y' | 'f' | 's' | 'c' | 'a' | 'v'>): [string, number][] {
   const W = weights();
   return [
     ...i.y.map((y) => ['#' + y, 1] as [string, number]), ['k:' + (i.k || i.c), 0.8], ...i.f.slice(0, 2).map((f) => ['@' + f, 0.6] as [string, number]),
+    ...(i.a ?? []).map((a) => ['~' + a, 0.6] as [string, number]), ...(i.v ? [['mega', 0.8] as [string, number]] : []),
     ...words(i).filter((w) => (W.get(w) ?? 0) > 1.5).slice(0, 5).map((w) => ['w:' + w, 0.35] as [string, number]), ...(i.s ? [['s:' + i.s, 0.4] as [string, number]] : []),
   ];
 }
@@ -58,7 +59,7 @@ export function nextToRate(s: State, picks: Item[], last?: string): Item | undef
 
 /** Erprobte Gebraucht-Suchen je Stil: Markennamen finden mehr als „Y2K“ */
 const HUNT: Record<string, [string, string][]> = {
-  baggy: [['Southpole Baggy', 'southpole baggy jeans'], ['JNCO', 'jnco jeans'], ['Ecko Baggy', 'ecko baggy jeans']],
+  baggy: [['Homeboy Monster', 'homeboy monster jeans'], ['Southpole Baggy', 'southpole baggy jeans'], ['JNCO', 'jnco jeans'], ['Ecko Baggy', 'ecko baggy jeans']],
   china: [['Bestickte Baggy', 'baggy jeans embroidered'], ['Star Jeans', 'star baggy jeans']],
   berlin: [['Weite schwarze Hose', 'baggy hose schwarz'], ['Enges Mesh-Top', 'mesh top schwarz']],
   opium: [['Gewachste Jeans', 'waxed jeans'], ['Lederjacke', 'biker lederjacke vintage']],
@@ -75,6 +76,9 @@ export function hunts(s: State): Hunt[] {
   const p = learn(s);
   const top = STYLES.map((x) => [p.get('#' + x.id) ?? 0, x.id] as const).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, id]) => HUNT[id] ?? []);
   const out: Hunt[] = [];
+  // Muster, die du oft gut findest, als weite Hose
+  const marks = Object.keys(PATTERNS).map((a) => [p.get('~' + a) ?? 0, a] as const).filter(([n]) => n >= 1).sort((a, b) => b[0] - a[0]).slice(0, 2);
+  for (const [, a] of marks) out.push({ name: `${PATTERNS[a][2]} baggy`, q: `${PATTERNS[a][0]} baggy pants`, pants: true });
   for (let r = 0; r < 3; r++) for (const l of top) if (l[r]) out.push({ name: l[r][0], q: l[r][1], pants: /jeans|hose|pants|jnco|southpole|carhartt/.test(l[r][1]) });
   return out.slice(0, 8);
 }
