@@ -4,6 +4,8 @@ Persönliche Kleidungsbibliothek für Y2K, Baggy, China-Streetwear und bezahlbar
 
 - **Bibliothek:** rund 5.900 Teile aus 42 Shops, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
 - **Teilseite:** Bilder, Preis, Größen live beim Shop geprüft, Link zum Original, günstigere Alternativen, Gebraucht-Suche
+- **Für dich:** lernt aus Stilen, Bewertungen, Gemerktem, Fits und Schrank; dazu fertige Suchen für Vinted, Kleinanzeigen, Sellpy und eBay
+- **Funde:** Teile von dort mit Link und Screenshot speichern und in Fits benutzen; auf Android auch über „Teilen“
 - **Fits:** Teile frei anordnen, Hintergrund wird automatisch entfernt, Vorschläge in deiner Größe und deinem Budget, Export als Bild
 - **Schrank:** eigene Kleidung mit Foto eintragen und in Fits benutzen
 - **Szene-Guide:** Stilrichtungen, Spartipps, Second Hand in Berlin

@@ -3,7 +3,8 @@ import type { Item, State } from './types';
 
 const EMPTY: State = {
   profile: { alpha: [], bottoms: [], waist: [], shoes: [], gender: 'all', budget: 80 },
-  favs: [], closet: [], fits: [],
+  favs: [], closet: [], fits: [], searches: [],
+  taste: { styles: ['baggy', 'china', 'berlin', 'opium', 'y2k'], up: [], down: [] },
 };
 let state = EMPTY;
 const subs = new Set<() => void>();
@@ -32,7 +33,7 @@ async function flush() {
     saveFailed = true;
   }
 }
-const merge = (raw: Partial<State>): State => ({ ...EMPTY, ...raw, profile: { ...EMPTY.profile, ...raw.profile } });
+const merge = (raw: Partial<State>): State => ({ ...EMPTY, ...raw, profile: { ...EMPTY.profile, ...raw.profile }, taste: { ...EMPTY.taste, ...raw.taste } });
 
 export async function loadState() {
   try {

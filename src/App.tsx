@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Heart, Layers, Search, Shirt, UserRound } from 'lucide-react';
+import { Heart, Layers, Search, Shirt, Sparkles, UserRound } from 'lucide-react';
 import { loadCatalog } from './catalog';
 import { useStore, useToast } from './store';
 import { Library } from './views/Library';
@@ -7,11 +7,12 @@ import { Product } from './views/Product';
 import { FitEditor, Fits } from './views/Fits';
 import { Closet } from './views/Closet';
 import { Favs } from './views/Favs';
+import { ForYou } from './views/ForYou';
 import { Me } from './views/Me';
 import { Scene } from './views/Scene';
 
 const TABS = [
-  ['', 'Bibliothek', Search], ['fits', 'Fits', Layers], ['schrank', 'Schrank', Shirt], ['gemerkt', 'Gemerkt', Heart], ['ich', 'Ich', UserRound],
+  ['', 'Bibliothek', Search], ['fuerdich', 'Für dich', Sparkles], ['fits', 'Fits', Layers], ['schrank', 'Schrank', Shirt], ['gemerkt', 'Gemerkt', Heart], ['ich', 'Ich', UserRound],
 ] as const;
 const read = () => { const [a = '', b = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { page: a, id: decodeURIComponent(b) }; };
 const scrolls = new Map<string, number>();
@@ -43,14 +44,15 @@ export function App() {
 
   const { page, id } = route;
   const tab = page === 'teil' || page === 'szene' ? '' : page === 'fit' ? 'fits' : page;
-  const known = ['', 'teil', 'szene', 'fits', 'fit', 'schrank', 'gemerkt', 'ich'].includes(page);
+  const known = ['', 'teil', 'szene', 'fuerdich', 'fits', 'fit', 'schrank', 'gemerkt', 'ich'].includes(page);
   return (
     <>
       <header className="top">
         <a className="logo" href="#/" aria-label="Archive Library, zur Bibliothek">archive<i />library</a>
+        <a className="icon me-top" href="#/ich" aria-label="Ich: Größen, Budget und Sicherung" aria-current={tab === 'ich' ? 'page' : undefined}><UserRound size={21} /></a>
         <nav aria-label="Hauptmenü">
           {TABS.map(([p, name, Icon]) => (
-            <a key={p} href={`#/${p}`} aria-current={tab === p ? 'page' : undefined}>
+            <a key={p} href={`#/${p}`} className={p === 'ich' ? 'me-tab' : undefined} aria-current={tab === p ? 'page' : undefined}>
               <Icon size={21} strokeWidth={tab === p ? 2.3 : 1.8} /><span>{name}</span>{p === 'gemerkt' && favs > 0 && <b>{favs}</b>}
             </a>
           ))}
@@ -63,10 +65,11 @@ export function App() {
           <div hidden={page !== '' && known}><Library active={page === '' || !known} /></div>
           {page === 'teil' && <Product key={id} id={id} />}
           {page === 'szene' && <Scene />}
+          {page === 'fuerdich' && <ForYou />}
           {page === 'fits' && <Fits />}
           {page === 'fit' && <FitEditor key={id} id={id} />}
           {page === 'schrank' && <Closet />}
-          {page === 'gemerkt' && <Favs />}
+          {page === 'gemerkt' && <Favs key={id} view={id} />}
           {page === 'ich' && <Me />}
         </>}
       </main>

@@ -92,15 +92,23 @@ export async function rateImages(srcs: string[], cat?: string): Promise<{ index:
   return out;
 }
 /** Foto verkleinern, bevor es in den Speicher geht */
-export async function shrink(file: File): Promise<string> {
+export async function shrink(file: Blob, max = 900): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const el = await load(url);
-    const k = Math.min(1, 900 / Math.max(el.naturalWidth, el.naturalHeight));
+    const k = Math.min(1, max / Math.max(el.naturalWidth, el.naturalHeight));
     const cv = document.createElement('canvas');
     cv.width = Math.round(el.naturalWidth * k); cv.height = Math.round(el.naturalHeight * k);
     cv.getContext('2d')!.drawImage(el, 0, 0, cv.width, cv.height);
     return cv.toDataURL(file.type === 'image/png' ? 'image/webp' : 'image/jpeg', 0.84);
   } finally { URL.revokeObjectURL(url); }
+}
+/** Ausschnitt in Anteilen von 0 bis 1 */
+export async function crop(src: string, r: { x: number; y: number; w: number; h: number }): Promise<string> {
+  const el = await load(src);
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(el.naturalWidth * r.w)); cv.height = Math.max(1, Math.round(el.naturalHeight * r.h));
+  cv.getContext('2d')!.drawImage(el, -el.naturalWidth * r.x, -el.naturalHeight * r.y);
+  return cv.toDataURL('image/jpeg', 0.88);
 }
 export { load as loadImage };
