@@ -9,6 +9,8 @@ export interface Item {
   p: number; w?: number;
   /** Größen verfügbar / ausverkauft */
   z: string[]; x?: string[];
+  /** Kleidungsmaße je Größe in cm, siehe scripts/measure.mjs */
+  m?: Record<string, number[]>;
   /** Stile, Farben, Bilder, online seit */
   y: string[]; f: string[]; i: string[]; n: string;
 }
@@ -18,6 +20,8 @@ export interface Catalog { updated: string; shops: Shop[]; items: Item[] }
 export interface Profile {
   alpha: string[]; bottoms: string[]; waist: string[]; shoes: string[];
   gender: 'all' | 'm' | 'w'; budget: number;
+  /** Maße der Lieblingsteile in cm, liegend gemessen */
+  body?: Partial<Record<'waist' | 'thigh' | 'hem' | 'length' | 'chest' | 'topLength', number>>;
 }
 export interface Own { id: string; name: string; c: Cat; brand: string; size: string; color: string; price: number; img: string; added: number;
   /** Fund von Vinted & Co., noch nicht gekauft */

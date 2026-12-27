@@ -4,8 +4,10 @@ import { alternatives, brandOf, byId, bySize, catName, catalog, eur, fits, hasSi
 import { bestImage } from '../cutout';
 import { getState, toast, update, useStore } from '../store';
 import { Empty, HeartBtn, Price, Row, Tribal, go } from '../ui';
-import { newFit, pieceFrom } from './Fits';
+import { newFit, pieceFrom, pieceOwn } from './Fits';
 import { openLibrary } from './Library';
+import { MeasureUp } from './Measure';
+import { WorthIt } from './Worth';
 
 export function Product({ id }: { id: string }) {
   const profile = useStore((s) => s.profile);
@@ -72,6 +74,11 @@ export function Product({ id }: { id: string }) {
         <div className="wrap">{item.y.map((y) => <button key={y} className="chip" onClick={() => openLibrary({ style: y, cat: item.c })}>{styleName(y)}</button>)}<button className="chip" onClick={() => openLibrary({ cat: item.c })}>{catName(item.c)}</button></div>
         {L?.text && <details><summary>Beschreibung vom Shop</summary><p className="desc">{L.text.slice(0, 1800)}</p></details>}
       </div></div>
+
+      <div className="panels">
+        <WorthIt thing={{ id: item.id, name: item.t, c: item.c, colors: item.f, styles: item.y, price: item.p, k: item.k }} onFit={(list) => go(`/fit/${newFit([pieceFrom(item), ...list.map((o) => pieceOwn(o))])}`)} />
+        <MeasureUp item={{ ...item, z: sizes.filter((s) => s.ok).map((s) => s.z) }} />
+      </div>
 
       <Tribal className="rule" />
       <section className="alts">

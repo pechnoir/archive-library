@@ -3,36 +3,39 @@ import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { CATS, COLORS, NO_FILTER, STYLES, catalog, hasSizes, img, search, styleName, type Filters, type Sort } from '../catalog';
 import { getState, useStore } from '../store';
 import { Chip, Empty, Grid, Sheet, Tribal, go } from '../ui';
+import { byTaste } from '../taste';
 import type { Item } from '../types';
 
 // Andere Seiten setzen hierüber Filter („alle Teile in China Y2K“)
 let apply: ((f: Partial<Filters>) => void) | null = null;
 export function openLibrary(f: Partial<Filters>) { apply?.(f); go('/'); scrollTo(0, 0); }
 
-const SORTS: [Sort, string][] = [['mix', 'Gemischt'], ['new', 'Neueste'], ['cheap', 'Günstigste'], ['sale', 'Größter Rabatt'], ['exp', 'Teuerste']];
+const SORTS: [Sort, string][] = [['mix', 'Gemischt'], ['rel', 'Relevanz'], ['new', 'Neueste'], ['cheap', 'Günstigste'], ['sale', 'Größter Rabatt'], ['exp', 'Teuerste']];
 
 export function Library({ active }: { active: boolean }) {
   const profile = useStore((s) => s.profile);
+  const taste = useStore((s) => s.taste);
   const [f, setF] = useState<Filters>(NO_FILTER);
   const [sheet, setSheet] = useState(false);
   const set = (p: Partial<Filters>) => setF((x) => ({ ...x, ...p }));
   useEffect(() => { apply = (p) => setF({ ...NO_FILTER, ...p }); return () => { apply = null; }; }, []);
   const q = useDeferredValue(f);
-  const items = useMemo(() => search(q, profile), [q, profile]);
+  const items = useMemo(() => search(q, profile, (l) => byTaste(l, getState())), [q, profile, taste]);
   const covers = useMemo(() => {
     const used = new Set<string>();
     return STYLES.map((s) => {
       const want = s.id === 'baggy' || s.id === 'china' || s.id === 'grunge' ? 'jeans' : s.id === 'utility' ? 'cargo' : s.id === 'opium' || s.id === 'cyber' || s.id === 'sport' || s.id === 'vintage' ? 'jackets' : '';
       const list = search({ ...NO_FILTER, style: s.id }, { ...getState().profile });
-      const ok = (i: Item) => !used.has(i.s) && (!want || i.k === want);
+      const ok = (i: Item) => !used.has(i.s) && i.c !== 'acc' && (!want || i.k === want);
       const hit = (s.id === 'baggy' ? list.find((i) => ok(i) && /super|ultra|balloon|colossus|wide.?leg|giant/i.test(i.t)) : null) ?? list.find(ok) ?? list[0];
       if (hit) used.add(hit.s);
       return [s, hit] as [typeof s, Item | undefined];
     });
   }, [profile.gender]);
   const cat = CATS.find((c) => c.id === f.cat);
-  const extra = [f.eu, f.used, f.sale, f.shops.length, f.colors.length, f.sort !== 'mix', f.max && ![30, 50, 80].includes(f.max)].filter(Boolean).length;
+  const extra = [f.eu, f.used, f.sale, f.shops.length, f.colors.length, !['mix', 'rel'].includes(f.sort), f.max && ![30, 50, 80].includes(f.max)].filter(Boolean).length;
   const dirty = JSON.stringify(f) !== JSON.stringify(NO_FILTER);
+  const measured = Object.values(profile.body ?? {}).some(Boolean);
   const plain = !f.q && !f.style && !f.cat;
 
   useEffect(() => { document.title = active ? 'Archive Library' : document.title; }, [active]);
@@ -64,7 +67,9 @@ export function Library({ active }: { active: boolean }) {
         {!!cat?.subs.length && <div className="scroller sub">{cat.subs.map(([id, name]) => <Chip key={id} on={f.sub === id} onClick={() => set({ sub: f.sub === id ? '' : id })}>{name}</Chip>)}</div>}
         <div className="scroller tools">
           <button className="chip" onClick={() => setSheet(true)}><SlidersHorizontal size={15} /> Filter{extra > 0 && <b>{extra}</b>}</button>
+          <Chip on={f.sort === 'rel'} onClick={() => set({ sort: f.sort === 'rel' ? 'mix' : 'rel' })}>Relevanz</Chip>
           <Chip on={f.mine} onClick={() => (hasSizes(profile) ? set({ mine: !f.mine }) : go('/ich'))}>{hasSizes(profile) ? 'In meiner Größe' : 'Größe eintragen'}</Chip>
+          <Chip on={f.like} onClick={() => (measured ? set({ like: !f.like }) : go('/ich/masse'))}>Wie meine Lieblingsteile</Chip>
           {[30, 50, 80].map((n) => <Chip key={n} on={f.max === n} onClick={() => set({ max: f.max === n ? 0 : n })}>bis {n} €</Chip>)}
           {dirty && <button className="chip ghost" onClick={() => setF(NO_FILTER)}>Zurücksetzen</button>}
         </div>

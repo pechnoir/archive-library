@@ -24,19 +24,28 @@ export function learn(s: Pick<State, 'taste' | 'favs' | 'fits' | 'closet'>): Pre
 }
 export const score = (i: Item, p: Prefs) => features(i).reduce((n, [k, w]) => { const v = p.get(k) ?? 0; return n + (w * v) / (2.5 + Math.abs(v)); }, 0);
 
+/** Nach Punktzahl sortieren und Shops und Arten abwechseln, damit nicht zehnmal dasselbe kommt */
+function spread(list: (readonly [number, Item])[]): Item[] {
+  const shop = new Map<string, number>(), kind = new Map<string, number>();
+  return list.sort((a, b) => b[0] - a[0]).map(([n, i]) => {
+    const a = shop.get(i.s) ?? 0, b = kind.get(i.k) ?? 0;
+    shop.set(i.s, a + 1); kind.set(i.k, b + 1);
+    return [n - a * 0.05 - b * 0.045, i] as const;
+  }).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+}
+/** Relevanz für die Bibliothek: gleiche Wertung wie „Für dich“, blendet aber nichts aus */
+export function byTaste(list: Item[], s: State): Item[] {
+  const p = learn(s), no = new Set(s.taste.down.map((i) => i.id));
+  return spread(list.map((i) => [score(i, p) + hash(i.id) * 0.35 - (no.has(i.id) ? 9 : 0) - (fits(i, s.profile) === false ? 1.2 : 0) - (i.p > s.profile.budget ? 0.8 : 0) - (i.k === 'other' ? 0.8 : 0), i] as const));
+}
 /** Passende Teile in Größe und Budget, gemischt über Shops und Kategorien */
 export function forYou(s: State, limit = 240): Item[] {
   const p = learn(s);
   const skip = new Set([...s.taste.down.map((i) => i.id), ...s.favs.map((f) => f.item.id)]);
   const ranked = catalog.items
     .filter((i) => !skip.has(i.id) && i.p <= s.profile.budget && genderOk(i, s.profile.gender) && fits(i, s.profile) !== false && i.k !== 'other')
-    .map((i) => [score(i, p) + hash(i.id) * 0.35, i] as const).filter(([n]) => n > 0.45).sort((a, b) => b[0] - a[0]);
-  const shop = new Map<string, number>(), kind = new Map<string, number>();
-  return ranked.map(([n, i]) => {
-    const a = shop.get(i.s) ?? 0, b = kind.get(i.k) ?? 0;
-    shop.set(i.s, a + 1); kind.set(i.k, b + 1);
-    return [n - a * 0.05 - b * 0.045, i] as const;
-  }).sort((a, b) => b[0] - a[0]).slice(0, limit).map(([, i]) => i);
+    .map((i) => [score(i, p) + hash(i.id) * 0.35, i] as const).filter(([n]) => n > 0.45);
+  return spread(ranked).slice(0, limit);
 }
 /** Nächstes Teil zum Bewerten: meist ein guter Kandidat, manchmal etwas anderes, damit die App dazulernt */
 export function nextToRate(s: State, picks: Item[], last?: string): Item | undefined {

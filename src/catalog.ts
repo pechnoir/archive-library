@@ -1,5 +1,6 @@
 import type { Cat, Catalog, Item, Profile, Shop } from './types';
 import { normSize } from '../scripts/normalize.mjs';
+import { like } from './measures';
 
 export const CATS: { id: Cat; name: string; subs: [string, string][] }[] = [
   { id: 'pants', name: 'Hosen', subs: [['jeans', 'Jeans'], ['cargo', 'Cargos'], ['trousers', 'Stoffhosen'], ['jogger', 'Jogger'], ['shorts', 'Shorts & Jorts']] },
@@ -77,9 +78,9 @@ export function fits(i: Item, p: Profile): boolean | null {
 export const genderOk = (i: Item, g: Profile['gender']) => g === 'all' || i.g === 'u' || i.g === g;
 
 // ── Suche & Filter ─────────────────────────────────────
-export type Sort = 'mix' | 'new' | 'cheap' | 'exp' | 'sale';
-export interface Filters { q: string; style: string; cat: Cat | ''; sub: string; max: number; mine: boolean; eu: boolean; used: boolean; sale: boolean; shops: string[]; colors: string[]; sort: Sort }
-export const NO_FILTER: Filters = { q: '', style: '', cat: '', sub: '', max: 0, mine: false, eu: false, used: false, sale: false, shops: [], colors: [], sort: 'mix' };
+export type Sort = 'mix' | 'rel' | 'new' | 'cheap' | 'exp' | 'sale';
+export interface Filters { q: string; style: string; cat: Cat | ''; sub: string; max: number; mine: boolean; like: boolean; eu: boolean; used: boolean; sale: boolean; shops: string[]; colors: string[]; sort: Sort }
+export const NO_FILTER: Filters = { q: '', style: '', cat: '', sub: '', max: 0, mine: false, like: false, eu: false, used: false, sale: false, shops: [], colors: [], sort: 'mix' };
 
 const DE_EN: Record<string, string> = { hose: 'pants', hosen: 'pants', jacke: 'jacket', jacken: 'jacket', schuhe: 'shoes', stiefel: 'boots', gürtel: 'belt', rock: 'skirt', kleid: 'dress', hemd: 'shirt', pullover: 'sweater', mütze: 'beanie', tasche: 'bag', kette: 'chain', leder: 'leather', schwarz: 'black', weiß: 'white', blau: 'blue', grau: 'grey', rot: 'red', grün: 'green', braun: 'brown', weit: 'wide', weite: 'wide', stern: 'star', trikot: 'jersey', kapuzenpullover: 'hoodie', trainingsjacke: 'track jacket' };
 const hay = new Map<string, string>();
@@ -107,21 +108,22 @@ function mixRank() {
   }
   return mix;
 }
-export function search(f: Filters, p: Profile): Item[] {
+export function search(f: Filters, p: Profile, rank?: (list: Item[]) => Item[]): Item[] {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean).map((t) => [t, DE_EN[t]].filter(Boolean) as string[]);
   const out = catalog.items.filter((i) =>
     (!f.cat || i.c === f.cat) && (!f.sub || i.k === f.sub) && (!f.style || i.y.includes(f.style)) &&
-    (!f.max || i.p <= f.max) && genderOk(i, p.gender) && (!f.mine || fits(i, p) === true) &&
+    (!f.max || i.p <= f.max) && genderOk(i, p.gender) && (!f.mine || fits(i, p) === true) && (!f.like || !!like(i, p.body ?? {})) &&
     (!f.eu || shopOf(i).zone === 'eu') && (!f.used || !!shopOf(i).used) && (!f.sale || !!i.w) &&
     (!f.shops.length || f.shops.includes(i.s)) && (!f.colors.length || i.f.some((c) => f.colors.includes(c))) &&
     terms.every((alts) => alts.some((t) => haystack(i).includes(t))));
+  if (f.sort === 'rel' && rank) return rank(out);
   const m = mixRank();
   const off = (i: Item) => (i.w ? 1 - i.p / i.w : 0);
-  const cmp: Record<Sort, (a: Item, b: Item) => number> = {
+  const cmp: Record<Exclude<Sort, 'rel'>, (a: Item, b: Item) => number> = {
     mix: (a, b) => m.get(a.id)! - m.get(b.id)!, new: (a, b) => (a.n < b.n ? 1 : a.n > b.n ? -1 : 0),
     cheap: (a, b) => a.p - b.p, exp: (a, b) => b.p - a.p, sale: (a, b) => off(b) - off(a),
   };
-  return out.sort(cmp[f.sort]);
+  return out.sort(cmp[f.sort === 'rel' ? 'mix' : f.sort]);
 }
 
 // ── Günstigere Alternativen ────────────────────────────
