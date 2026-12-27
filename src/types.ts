@@ -21,7 +21,11 @@ export interface Profile {
 }
 export interface Own { id: string; name: string; c: Cat; brand: string; size: string; color: string; price: number; img: string; added: number;
   /** Fund von Vinted & Co., noch nicht gekauft */
-  wish?: boolean; url?: string }
+  wish?: boolean; url?: string;
+  /** Freigestellt? auto = Hintergrund weg, no = Foto wie es ist, fehlt = noch nicht versucht */
+  cut?: 'auto' | 'no'; ratio?: number;
+  /** Originalfoto und Lage des Ausschnitts darin (Anteile x, y, Breite, Höhe) */
+  raw?: string; box?: [number, number, number, number] }
 /** Schnappschuss, damit Fits auch halten, wenn ein Teil aus dem Katalog fliegt */
 export interface Piece {
   key: string; ref: string; own: boolean; name: string; brand: string; c: Cat; price: number;

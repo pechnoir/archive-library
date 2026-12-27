@@ -3,7 +3,7 @@ import { BringToFront, ChevronLeft, Copy, Download, FlipHorizontal2, ImageIcon, 
 import { CATS, NO_FILTER, brandOf, byId, catalog, eur, fits as fitsMe, genderOk, img, search } from '../catalog';
 import { bestImage, cutout, loadImage, rateImages, type Cut } from '../cutout';
 import { download, getState, toast, uid, update, useStore } from '../store';
-import { Chip, Empty, Sheet, Tribal, go, itemPath } from '../ui';
+import { Chip, Empty, Sheet, Tribal, go, itemPath, shotOf } from '../ui';
 import { SIDE } from '../tribal';
 import { siteOf } from '../../scripts/finds.mjs';
 import type { Cat, Fit, Item, Own, Piece } from '../types';
@@ -21,7 +21,7 @@ const TALL: Record<Cat, number> = { pants: 62, skirts: 48, tops: 42, hoodies: 44
 const fitWidth = (c: Cat, w: number, ratio: number) => Math.min(w, (TALL[c] * ratio) / 0.8);
 const place = (c: Cat, n = 0) => { const [x, y, w] = SPOT[c]; return { x: x + n * 6, y: y + n * 5, w, r: 0 }; };
 export const pieceFrom = (i: Item, n = 0): Piece => ({ key: uid(), ref: i.id, own: false, name: i.t, brand: brandOf(i), c: i.c, price: i.p, imgs: i.i, img: -1, cut: true, ...place(i.c, n) });
-export const pieceOwn = (o: Own, n = 0): Piece => ({ key: uid(), ref: o.id, own: true, name: o.name, brand: o.brand, c: o.c, price: o.wish ? o.price : 0, imgs: [], img: 0, cut: true, ...place(o.c, n) });
+export const pieceOwn = (o: Own, n = 0): Piece => ({ key: uid(), ref: o.id, own: true, name: o.name, brand: o.brand, c: o.c, price: o.wish ? o.price : 0, imgs: [], img: 0, cut: true, ...place(o.c, n), ...(o.ratio && { w: fitWidth(o.c, SPOT[o.c][2], o.ratio) }) });
 export function newFit(pieces: Piece[]) {
   const id = uid();
   const used = getState().fits.map((f) => f.name);
@@ -240,7 +240,7 @@ function Picker({ onClose, onAdd, count }: { onClose: () => void; onAdd: (p: Pie
       <div className="seg" role="group" aria-label="Quelle">{([['closet', 'Schrank'], ['favs', 'Gemerkt'], ['lib', 'Bibliothek']] as const).map(([id, n]) => <button key={id} aria-pressed={from === id} onClick={() => setFrom(id)}>{n}</button>)}</div>
       <input id="pq" type="search" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen" aria-label="Teile suchen" />
       <div className="scroller"><Chip on={!cat} onClick={() => setCat('')}>Alles</Chip>{CATS.map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}{from !== 'closet' && <Chip on={mine} onClick={() => setMine(!mine)}>In meiner Größe</Chip>}</div>
-      <div className="picks">{own.map((o) => <button key={o.id} onClick={() => onAdd(pieceOwn(o, count(o.c)))}><div className="shot">{o.img ? <img src={o.img} alt="" /> : <span className="noimg">Kein Foto</span>}</div><span>{o.name}</span>{o.wish && <small>{eur(o.price)}, Fund</small>}</button>)}
+      <div className="picks">{own.map((o) => <button key={o.id} onClick={() => onAdd(pieceOwn(o, count(o.c)))}><div className={shotOf(o)}>{o.img ? <img src={o.img} alt="" /> : <span className="noimg">Kein Foto</span>}</div><span>{o.name}</span>{o.wish && <small>{eur(o.price)}, Fund</small>}</button>)}
         {from !== 'closet' && items.map((i) => <button key={i.id} onClick={() => onAdd(pieceFrom(i, count(i.c)))}><div className="shot"><img src={img(i.i[0], 260)} alt="" loading="lazy" /></div><span>{i.t}</span><small>{eur(i.p)}</small></button>)}</div>
       {from === 'closet' && !own.length && <p className="meta">{closet.length ? 'Nichts Passendes im Schrank.' : 'Dein Schrank ist noch leer.'} <a href="#/schrank">Teil eintragen</a></p>}
       {from !== 'closet' && !items.length && !own.length && <p className="meta">Hier ist nichts. Schau in der Bibliothek nach.</p>}

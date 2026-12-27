@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Heart, X } from 'lucide-react';
 import { brandOf, eur, fits, img, shopOf } from './catalog';
 import { toggleFav, useStore } from './store';
-import type { Item } from './types';
+import type { Item, Own } from './types';
 import { SIDE, STAMP } from './tribal';
 
 export const go = (path: string) => { location.hash = path; };
+/** Freigestellte Teile liegen ohne helle Kachel auf dem Hintergrund */
+export const shotOf = (o: Own) => (o.cut === 'auto' ? 'shot clear' : 'shot');
 export const itemPath = (id: string) => `/teil/${encodeURIComponent(id)}`;
 
 export function HeartBtn({ item, big }: { item: Item; big?: boolean }) {

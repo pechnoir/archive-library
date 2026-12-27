@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, Layers, Shirt } from 'lucide-react';
 import { alternatives, brandOf, byId, bySize, catName, catalog, eur, fits, hasSizes, img, linkOf, live, matching, mySizes, secondHand, shopOf, sizeLabel, styleName, type Live } from '../catalog';
+import { bestImage } from '../cutout';
 import { getState, toast, update, useStore } from '../store';
 import { Empty, HeartBtn, Price, Row, Tribal, go } from '../ui';
 import { newFit, pieceFrom } from './Fits';
@@ -32,8 +33,9 @@ export function Product({ id }: { id: string }) {
   const soldOut = now === 'gone' || (L && !L.available);
   const owned = closet.some((c) => c.id === 'own~' + item.id);
   const over = item.p > profile.budget;
-  const addOwn = () => {
-    update((s) => ({ closet: [{ id: 'own~' + item.id, name: item.t, c: item.c, brand: brandOf(item), size: '', color: item.f[0] ?? '', price: item.p, img: img(item.i[0], 800), added: Date.now() }, ...s.closet] }));
+  const addOwn = async () => {
+    const at = await bestImage(item.i.map((p) => img(p, 640)), item.c).catch(() => 0);
+    update((s) => ({ closet: [{ id: 'own~' + item.id, name: item.t, c: item.c, brand: brandOf(item), size: '', color: item.f[0] ?? '', price: item.p, img: img(item.i[at] ?? item.i[0], 900), added: Date.now() }, ...s.closet] }));
     toast('Liegt jetzt in deinem Schrank.', { label: 'Ansehen', run: () => go('/schrank') });
   };
   return (

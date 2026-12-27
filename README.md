@@ -2,12 +2,12 @@
 
 Persönliche Kleidungsbibliothek für Y2K, Baggy, China-Streetwear und bezahlbare Archive-Looks. Läuft auf Handy und Desktop und lässt sich als App installieren.
 
-- **Bibliothek:** rund 5.900 Teile aus 42 Shops, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
+- **Bibliothek:** rund 8.200 Teile aus 63 Shops, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
 - **Teilseite:** Bilder, Preis, Größen live beim Shop geprüft, Link zum Original, günstigere Alternativen, Gebraucht-Suche
 - **Für dich:** lernt aus Stilen, Bewertungen, Gemerktem, Fits und Schrank; dazu fertige Suchen für Vinted, Kleinanzeigen, Sellpy und eBay
 - **Funde:** Teile von dort mit Link und Screenshot speichern und in Fits benutzen; auf Android auch über „Teilen“
 - **Fits:** Teile frei anordnen, Hintergrund wird automatisch entfernt, Vorschläge in deiner Größe und deinem Budget, Export als Bild
-- **Schrank:** eigene Kleidung mit Foto eintragen und in Fits benutzen
+- **Schrank:** eigene Kleidung mit Foto eintragen, auch mehrere auf einmal; der Hintergrund wird direkt auf dem Gerät entfernt
 - **Szene-Guide:** Stilrichtungen, Spartipps, Second Hand in Berlin
 
 ## Online stellen
@@ -38,4 +38,5 @@ Eine Zeile in `scripts/shops.mjs`. Voraussetzung: Der Shop läuft auf Shopify un
 - Schrank, Fits, Größen und Gemerktes liegen nur im Browser. Umziehen geht über „Ich“ → Sicherung.
 - Preise werden in Euro umgerechnet, wenn der Shop keine Euro-Preise liefert. Verbindlich ist der Preis im Shop.
 - Größen sind vereinheitlicht (z. B. UK-Kleidergrößen zu S/M/L) und bei Schuhen teils gerundet. Im Zweifel gilt die Maßtabelle des Shops.
+- Freistellen im Schrank: U²-Net-P (`public/models`, Apache 2.0, github.com/xuebinqin/U-2-Net) mit ONNX Runtime Web (MIT). Fotos verlassen das Gerät nicht.
 - Produktbilder und Namen gehören den Shops und werden von dort geladen.
