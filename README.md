@@ -1,1 +1,39 @@
-# archive-library
+# Archive Library
+
+Persönliche Kleidungsbibliothek für Y2K, Baggy, China-Streetwear und bezahlbare Archive-Looks. Läuft auf Handy und Desktop und lässt sich als App installieren.
+
+- **Bibliothek:** rund 5.900 Teile aus 42 Shops, filterbar nach Kategorie, Stil, Größe, Preis, Farbe und Shop
+- **Teilseite:** Bilder, Preis, Größen live beim Shop geprüft, Link zum Original, günstigere Alternativen, Gebraucht-Suche
+- **Fits:** Teile frei anordnen, Hintergrund wird automatisch entfernt, Vorschläge in deiner Größe und deinem Budget, Export als Bild
+- **Schrank:** eigene Kleidung mit Foto eintragen und in Fits benutzen
+- **Szene-Guide:** Stilrichtungen, Spartipps, Second Hand in Berlin
+
+## Online stellen
+
+1. Branch nach `main` mergen
+2. Settings → Pages → Source: **GitHub Actions**
+3. Actions → „Katalog und Deploy“ → Run workflow
+
+Danach aktualisiert sich der Katalog jeden Morgen von selbst.
+
+## Lokal
+
+```sh
+npm install
+npm run dev        # App starten
+npm run catalog    # Katalog neu holen, ca. 20 Sekunden
+npm test           # Größen- und Kategorieerkennung prüfen
+```
+
+Hinter einem Proxy: `NODE_USE_ENV_PROXY=1 npm run catalog`
+
+## Neuer Shop
+
+Eine Zeile in `scripts/shops.mjs`. Voraussetzung: Der Shop läuft auf Shopify und `https://SHOP/products.json` ist öffentlich.
+
+## Gut zu wissen
+
+- Schrank, Fits, Größen und Gemerktes liegen nur im Browser. Umziehen geht über „Ich“ → Sicherung.
+- Preise werden in Euro umgerechnet, wenn der Shop keine Euro-Preise liefert. Verbindlich ist der Preis im Shop.
+- Größen sind vereinheitlicht (z. B. UK-Kleidergrößen zu S/M/L) und bei Schuhen teils gerundet. Im Zweifel gilt die Maßtabelle des Shops.
+- Produktbilder und Namen gehören den Shops und werden von dort geladen.

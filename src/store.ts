@@ -1,0 +1,91 @@
+import { useSyncExternalStore } from 'react';
+import type { Item, State } from './types';
+
+const EMPTY: State = {
+  profile: { alpha: [], bottoms: [], waist: [], shoes: [], gender: 'all', budget: 80 },
+  favs: [], closet: [], fits: [],
+};
+let state = EMPTY;
+const subs = new Set<() => void>();
+
+// IndexedDB statt localStorage: Fotos aus dem Schrank sprengen sonst das 5-MB-Limit.
+const db = new Promise<IDBDatabase>((ok, fail) => {
+  const r = indexedDB.open('archive-library', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => fail(r.error);
+});
+let saveFailed = false;
+let timer = 0;
+async function flush() {
+  clearTimeout(timer); timer = 0;
+  try {
+    const d = await db;
+    await new Promise<void>((ok, fail) => {
+      const tx = d.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(state, 'state');
+      tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => fail(tx.error);
+    });
+    saveFailed = false;
+  } catch {
+    if (!saveFailed) toast('Speichern klappt gerade nicht. Vermutlich ist der Browser-Speicher voll oder im Privatmodus gesperrt.');
+    saveFailed = true;
+  }
+}
+const merge = (raw: Partial<State>): State => ({ ...EMPTY, ...raw, profile: { ...EMPTY.profile, ...raw.profile } });
+
+export async function loadState() {
+  try {
+    const d = await db;
+    const raw = await new Promise<State | undefined>((ok, fail) => {
+      const q = d.transaction('kv').objectStore('kv').get('state');
+      q.onsuccess = () => ok(q.result); q.onerror = () => fail(q.error);
+    });
+    if (raw) state = merge(raw);
+    void navigator.storage?.persist?.();
+  } catch { /* ohne Speicher läuft die App trotzdem */ }
+  addEventListener('pagehide', () => { if (timer) void flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && timer) void flush(); });
+}
+export function update(fn: (s: State) => Partial<State>) {
+  state = { ...state, ...fn(state) };
+  subs.forEach((f) => f());
+  clearTimeout(timer);
+  timer = window.setTimeout(flush, 250);
+}
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const getState = () => state;
+export const useStore = <T,>(sel: (s: State) => T): T => useSyncExternalStore(subscribe, () => sel(state));
+
+export const setProfile = (p: Partial<State['profile']>) => update((s) => ({ profile: { ...s.profile, ...p } }));
+export function toggleFav(item: Item) {
+  const has = state.favs.some((f) => f.item.id === item.id);
+  update((s) => ({ favs: has ? s.favs.filter((f) => f.item.id !== item.id) : [{ item, at: Date.now() }, ...s.favs] }));
+}
+export const uid = () => crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+export function exportState() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'archive-library', state })], { type: 'application/json' }));
+  download(url, 'archive-library-backup.json');
+}
+export async function importState(file: File) {
+  const raw = JSON.parse(await file.text());
+  if (raw?.app !== 'archive-library' || !Array.isArray(raw.state?.fits) || !Array.isArray(raw.state?.closet) || !Array.isArray(raw.state?.favs)) throw new Error('format');
+  update(() => merge(raw.state));
+}
+export function download(url: string, name: string) {
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// Kurzmeldungen
+let note: { id: number; text: string; action?: { label: string; run: () => void } } | null = null;
+const noteSubs = new Set<() => void>();
+export function toast(text: string, action?: { label: string; run: () => void }) {
+  const id = Date.now();
+  note = { id, text, action };
+  noteSubs.forEach((f) => f());
+  setTimeout(() => { if (note?.id === id) { note = null; noteSubs.forEach((f) => f()); } }, action ? 6000 : 3200);
+}
+export const useToast = () => useSyncExternalStore((f) => { noteSubs.add(f); return () => { noteSubs.delete(f); }; }, () => note);
