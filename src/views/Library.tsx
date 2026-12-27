@@ -1,0 +1,99 @@
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CATS, COLORS, NO_FILTER, STYLES, catalog, hasSizes, img, search, styleName, type Filters, type Sort } from '../catalog';
+import { getState, useStore } from '../store';
+import { Chip, Empty, Grid, Sheet, Tribal, go } from '../ui';
+import type { Item } from '../types';
+
+// Andere Seiten setzen hierüber Filter („alle Teile in China Y2K“)
+let apply: ((f: Partial<Filters>) => void) | null = null;
+export function openLibrary(f: Partial<Filters>) { apply?.(f); go('/'); scrollTo(0, 0); }
+
+const SORTS: [Sort, string][] = [['mix', 'Gemischt'], ['new', 'Neueste'], ['cheap', 'Günstigste'], ['sale', 'Größter Rabatt'], ['exp', 'Teuerste']];
+
+export function Library({ active }: { active: boolean }) {
+  const profile = useStore((s) => s.profile);
+  const [f, setF] = useState<Filters>(NO_FILTER);
+  const [sheet, setSheet] = useState(false);
+  const set = (p: Partial<Filters>) => setF((x) => ({ ...x, ...p }));
+  useEffect(() => { apply = (p) => setF({ ...NO_FILTER, ...p }); return () => { apply = null; }; }, []);
+  const q = useDeferredValue(f);
+  const items = useMemo(() => search(q, profile), [q, profile]);
+  const covers = useMemo(() => {
+    const used = new Set<string>();
+    return STYLES.map((s) => {
+      const want = s.id === 'baggy' || s.id === 'china' || s.id === 'grunge' ? 'jeans' : s.id === 'utility' ? 'cargo' : s.id === 'opium' || s.id === 'cyber' || s.id === 'sport' || s.id === 'vintage' ? 'jackets' : '';
+      const list = search({ ...NO_FILTER, style: s.id }, { ...getState().profile });
+      const ok = (i: Item) => !used.has(i.s) && (!want || i.k === want);
+      const hit = (s.id === 'baggy' ? list.find((i) => ok(i) && /super|ultra|balloon|colossus|wide.?leg|giant/i.test(i.t)) : null) ?? list.find(ok) ?? list[0];
+      if (hit) used.add(hit.s);
+      return [s, hit] as [typeof s, Item | undefined];
+    });
+  }, [profile.gender]);
+  const cat = CATS.find((c) => c.id === f.cat);
+  const extra = [f.eu, f.used, f.sale, f.shops.length, f.colors.length, f.sort !== 'mix', f.max && ![30, 50, 80].includes(f.max)].filter(Boolean).length;
+  const dirty = JSON.stringify(f) !== JSON.stringify(NO_FILTER);
+  const plain = !f.q && !f.style && !f.cat;
+
+  useEffect(() => { document.title = active ? 'Archive Library' : document.title; }, [active]);
+  return (
+    <section className="library">
+      {plain && <div className="mast"><Tribal /><h1>Archive Library</h1></div>}
+      <div className="search">
+        <Search size={20} />
+        <input id="q" type="search" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Baggy Jeans, Personsoul, Leder …" aria-label="Bibliothek durchsuchen" enterKeyHint="search" />
+        {f.q && <button className="icon" aria-label="Suche leeren" onClick={() => set({ q: '' })}><X size={18} /></button>}
+      </div>
+
+      {plain && <div className="lanes">
+        {covers.map(([s, i]) => (
+          <button key={s.id} className="lane" onClick={() => { set({ style: s.id }); }}>
+            {i && <img src={img(i.i[0], 520)} alt="" />}
+            <strong>{s.name}</strong>
+          </button>
+        ))}
+        <a className="lane more" href="#/szene"><Tribal kind="side" /><strong>Szene-Guide</strong><span>Was die Richtungen ausmacht und wo es in Berlin billig wird</span><ArrowRight /></a>
+      </div>}
+
+      <div className="bar">
+        <div className="scroller">
+          {f.style && <button className="chip on" onClick={() => set({ style: '' })}>{styleName(f.style)} <X size={14} /></button>}
+          <Chip on={!f.cat} onClick={() => set({ cat: '', sub: '' })}>Alles</Chip>
+          {CATS.map((c) => <Chip key={c.id} on={f.cat === c.id} onClick={() => set({ cat: c.id, sub: '' })}>{c.name}</Chip>)}
+        </div>
+        {!!cat?.subs.length && <div className="scroller sub">{cat.subs.map(([id, name]) => <Chip key={id} on={f.sub === id} onClick={() => set({ sub: f.sub === id ? '' : id })}>{name}</Chip>)}</div>}
+        <div className="scroller tools">
+          <button className="chip" onClick={() => setSheet(true)}><SlidersHorizontal size={15} /> Filter{extra > 0 && <b>{extra}</b>}</button>
+          <Chip on={f.mine} onClick={() => (hasSizes(profile) ? set({ mine: !f.mine }) : go('/ich'))}>{hasSizes(profile) ? 'In meiner Größe' : 'Größe eintragen'}</Chip>
+          {[30, 50, 80].map((n) => <Chip key={n} on={f.max === n} onClick={() => set({ max: f.max === n ? 0 : n })}>bis {n} €</Chip>)}
+          {dirty && <button className="chip ghost" onClick={() => setF(NO_FILTER)}>Zurücksetzen</button>}
+        </div>
+      </div>
+
+      <p className="count" aria-live="polite">{items.length.toLocaleString('de-DE')} Teile{f.shops.length ? '' : ` aus ${catalog.shops.length} Shops`}</p>
+      {items.length ? <Grid items={items} />
+        : <Empty title="Nichts gefunden"><p>Mit weniger Filtern oder einem englischen Suchwort findest du meistens mehr.</p><button className="btn" onClick={() => setF({ ...NO_FILTER, q: f.q })}>Filter entfernen</button></Empty>}
+
+      {sheet && <Sheet title="Filter" onClose={() => setSheet(false)} foot={<><button className="btn soft" onClick={() => setF({ ...NO_FILTER, q: f.q })}>Zurücksetzen</button><button className="btn" onClick={() => setSheet(false)}>{items.length.toLocaleString('de-DE')} Teile zeigen</button></>}>
+        <h3>Sortieren</h3>
+        <div className="wrap">{SORTS.map(([id, n]) => <Chip key={id} on={f.sort === id} onClick={() => set({ sort: id })}>{n}</Chip>)}</div>
+        <h3><label htmlFor="max">Höchstpreis: {f.max ? `${f.max} €` : 'egal'}</label></h3>
+        <input id="max" type="range" min={10} max={145} step={5} value={f.max || 145} onChange={(e) => set({ max: +e.target.value >= 145 ? 0 : +e.target.value })} />
+        <h3>Sparen</h3>
+        <div className="wrap">
+          <Chip on={f.sale} onClick={() => set({ sale: !f.sale })}>Reduziert</Chip>
+          <Chip on={f.used} onClick={() => set({ used: !f.used })}>Second Hand</Chip>
+          <Chip on={f.eu} onClick={() => set({ eu: !f.eu })}>EU-Shop, kein Zoll</Chip>
+        </div>
+        <h3>Farbe</h3>
+        <div className="wrap">{Object.entries(COLORS).map(([id, [n, hex]]) => <Chip key={id} on={f.colors.includes(id)} onClick={() => set({ colors: toggle(f.colors, id) })}><i className="dot" style={{ background: hex }} />{n}</Chip>)}</div>
+        <h3>Stil</h3>
+        <div className="wrap">{STYLES.map((s) => <Chip key={s.id} on={f.style === s.id} onClick={() => set({ style: f.style === s.id ? '' : s.id })}>{s.name}</Chip>)}</div>
+        <h3>Shop</h3>
+        <div className="wrap">{catalog.shops.map((s) => <Chip key={s.id} on={f.shops.includes(s.id)} onClick={() => set({ shops: toggle(f.shops, s.id) })}>{s.name}</Chip>)}</div>
+      </Sheet>}
+    </section>
+  );
+}
+export const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
+
