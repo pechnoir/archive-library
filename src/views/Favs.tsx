@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { byId, eur, fits } from '../catalog';
 import { useStore } from '../store';
-import { Chip, Empty, Grid, go } from '../ui';
+import { Chip, Empty, Grid, go, shotOf } from '../ui';
 import { OwnForm, blank } from './Closet';
 import type { Own } from '../types';
 import { parseShare, siteOf } from '../../scripts/finds.mjs';
@@ -27,7 +27,7 @@ function Finds({ shared }: { shared: boolean }) {
         <p className="meta">{list.length} {list.length === 1 ? 'Fund' : 'Funde'}, zusammen {eur(list.reduce((s, o) => s + o.price, 0))}. In Fits findest du sie unter „Gemerkt“.</p>
         <div className="grid">{list.map((o) => (
           <button key={o.id} className="card" onClick={() => setEdit(o)}>
-            <div className="shot">{o.img ? <img src={o.img} alt="" loading="lazy" /> : <span className="noimg">Kein Bild</span>}{o.url && <span className="tag">{siteOf(o.url)}</span>}</div>
+            <div className={shotOf(o)}>{o.img ? <img src={o.img} alt="" loading="lazy" /> : <span className="noimg">Kein Bild</span>}{o.url && <span className="tag">{siteOf(o.url)}</span>}</div>
             <span className="brand">{[o.brand, o.size].filter(Boolean).join(', ') || 'Fund'}</span><span className="name">{o.name}</span><span className="price">{o.price ? eur(o.price) : 'Preis offen'}</span>
           </button>))}</div>
       </> : <Empty title="Noch keine Funde"><p>Etwas auf Vinted, Kleinanzeigen oder Sellpy entdeckt? Füg den Link und einen Screenshot ein, dann kannst du damit Fits bauen, bevor du kaufst.</p></Empty>}

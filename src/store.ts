@@ -18,14 +18,20 @@ const db = new Promise<IDBDatabase>((ok, fail) => {
 });
 let saveFailed = false;
 let timer = 0;
+let stored = new Map<string, string>();
+const photosOf = (s: State) => new Map(s.closet.flatMap((o) => [['img:' + o.id, o.img], ['raw:' + o.id, o.raw ?? '']]).filter(([, v]) => v) as [string, string][]);
 async function flush() {
   clearTimeout(timer); timer = 0;
   try {
     const d = await db;
     await new Promise<void>((ok, fail) => {
-      const tx = d.transaction('kv', 'readwrite');
-      tx.objectStore('kv').put(state, 'state');
-      tx.oncomplete = () => ok(); tx.onerror = tx.onabort = () => fail(tx.error);
+      const tx = d.transaction('kv', 'readwrite'), kv = tx.objectStore('kv');
+      // Fotos einzeln ablegen: sonst schreibt jedes Verschieben im Fit den ganzen Schrank neu
+      const now = photosOf(state);
+      for (const [k, v] of now) if (stored.get(k) !== v) kv.put(v, k);
+      for (const k of stored.keys()) if (!now.has(k)) kv.delete(k);
+      kv.put({ ...state, closet: state.closet.map((o) => ({ ...o, img: '', raw: undefined })) }, 'state');
+      tx.oncomplete = () => { stored = now; ok(); }; tx.onerror = tx.onabort = () => fail(tx.error);
     });
     saveFailed = false;
   } catch {
@@ -42,7 +48,12 @@ export async function loadState() {
       const q = d.transaction('kv').objectStore('kv').get('state');
       q.onsuccess = () => ok(q.result); q.onerror = () => fail(q.error);
     });
-    if (raw) state = merge(raw);
+    stored = await new Promise<Map<string, string>>((ok, fail) => {
+      const out = new Map<string, string>(), q = d.transaction('kv').objectStore('kv').openCursor();
+      q.onsuccess = () => { const c = q.result; if (!c) return ok(out); if (c.key !== 'state') out.set(String(c.key), c.value); c.continue(); };
+      q.onerror = () => fail(q.error);
+    });
+    if (raw) state = merge({ ...raw, closet: raw.closet?.map((o) => ({ ...o, img: stored.get('img:' + o.id) ?? o.img, raw: stored.get('raw:' + o.id) ?? o.raw })) ?? [] });
     void navigator.storage?.persist?.();
   } catch { /* ohne Speicher läuft die App trotzdem */ }
   addEventListener('pagehide', () => { if (timer) void flush(); });

@@ -27,7 +27,9 @@ async function run(src: string): Promise<Cut> {
   const border: number[] = [];
   for (let x = 0; x < w; x += 2) border.push(x, (h - 1) * w + x);
   for (let y = 0; y < h; y += 2) border.push(y * w, y * w + w - 1);
-  if (border.filter((p) => d[p * 4 + 3] < 10).length > border.length * 0.6) return { ...plain, clean: true, skin: 0 }; // schon transparent
+  let clear = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 10) clear++;
+  if (clear > w * h * 0.03 || border.filter((p) => d[p * 4 + 3] < 10).length > border.length * 0.6) return { ...plain, clean: true, skin: 0 }; // schon transparent
   const med = [0, 1, 2].map((c) => border.map((p) => d[p * 4 + c]).sort((a, b) => a - b)[border.length >> 1]);
   const far = (p: number) => Math.abs(d[p * 4] - med[0]) + Math.abs(d[p * 4 + 1] - med[1]) + Math.abs(d[p * 4 + 2] - med[2]);
   const start = border.filter((p) => far(p) < 42);

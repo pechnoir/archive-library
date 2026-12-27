@@ -1,6 +1,6 @@
 const U = (t) => String(t ?? '').toUpperCase().trim();
 
-const BLOCK = /gift ?card|geschenk|gutschein|e-?voucher|insurance|sample|\bbundle\b|vinyl|\bcd\b|poster|teppich|rug\b|grinder|lube|dildo|vibrat|bondage|strap.?on|better sex|gag\b|paddle|\bsex|thong|bikini|swim|brief|boxer|underwear|lingerie|\bbra\b|bralette|panties|iphone|phone case|\bcase\b|sticker|patch(es)?$|\bpin\b|candle|makeup|beauty|lipstick|mug|cup\b|cushion|blanket|decke\b|towel|kids|toddler|youth|\bbaby grow|\d+-\d+ ?(years|yrs)|\bboys\b|\bgirls\b(?! club)|perfume|parfum|keychain|key ring|mystery box|charm\b|badge|vulva|tax\b|shipping|lighter|feuerzeug|ashtray|aschenbecher|incense|figure|plush toy|\bdog\b.*(coat|collar)|skateboard|\bdeck\b|laces|insoles|stocking|suspender|garter|harness/i;
+const BLOCK = /gift ?card|geschenk|gutschein|e-?voucher|insurance|sample|\bbundle\b|vinyl|\bcd\b|poster|teppich|rug\b|grinder|lube|dildo|vibrat|bondage|strap.?on|better sex|gag\b|paddle|\bsex|thong|bikini|swim|brief|boxer|underwear|lingerie|\bbra\b|bralette|panties|iphone|phone case|\bcase\b|sticker|patch(es)?$|\bpin\b|candle|makeup|beauty|lipstick|mug|cup\b|cushion|blanket|decke\b|towel|kids|toddler|youth|\bbaby grow|\d+-\d+ ?(years|yrs)|\bboys\b|\bgirls\b(?! club)|perfume|parfum|keychain|key ring|mystery box|charm\b|badge|vulva|tax\b|shipping|lighter|feuerzeug|ashtray|aschenbecher|incense|figure|plush toy|\bdog\b.*(coat|collar|hoodie -)|best friend dog|eye mask|drinkwear|skateboard|\bdeck\b|laces|insoles|stocking|suspender|garter|harness/i;
 
 // Reihenfolge zählt: spezifisch vor allgemein
 const CATS = [
@@ -81,7 +81,7 @@ const ALPHA = { XXS: 'XXS', '2XS': 'XXS', XS: 'XS', S: 'S', SMALL: 'S', M: 'M', 
 const UKDRESS = { 4: 'XXS', 6: 'XS', 8: 'S', 10: 'M', 12: 'L', 14: 'XL', 16: 'XXL', 18: '3XL', 20: '4XL' };
 /** Rohgröße → Liste normierter Größen: "M", "W32", "EU42", "OS" */
 export function normSize(raw, cat, shoes, gender) {
-  const t = U(raw).replace(/\(.*?\)/g, '').replace(/["”″]/g, '').trim();
+  const t = U(raw).replace(/\(.*?\)/g, '').replace(/^F\.(?=\d?X*[SML]$)/, '').replace(/["”″]/g, '').trim();
   if (!t) return [];
   if (/^(ONE ?-?SIZE.*|OS|ONE|O\/S|ONESIZE|UNISEX|UNIVERSAL|DEFAULT TITLE|TAILLE UNIQUE|STANDARD|FREE( SIZE)?|EINHEITSGRÖSSE)$/.test(t)) return ['OS'];
   if (cat === 'shoes') {

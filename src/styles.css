@@ -244,7 +244,14 @@ section > .meta + .grid { margin-top: 16px; }
 /* Funde */
 .fields.single { grid-template-columns: 1fr; margin: 6px 0 14px; }
 .findacts { margin-bottom: 14px; }
-.cropbtn { margin-top: 10px; }
+.phototools { margin-top: 10px; }
+.shot.clear { background: radial-gradient(circle at 50% 42%, #3b3133, #161112 78%); }
+.shot.clear img { object-fit: contain; padding: 9%; mix-blend-mode: normal; filter: drop-shadow(0 0 1px #ffffff40) drop-shadow(0 8px 14px #0009); }
+.photo.clear { background: radial-gradient(circle at 50% 42%, #3b3133, #161112 78%); padding: 18px; }
+.photo.clear img { filter: drop-shadow(0 0 1px #ffffff40); }
+.photo.busy img { opacity: .45; }
+.retouch { justify-self: center; max-width: 100%; max-height: 40svh; border-radius: 12px; touch-action: none; cursor: crosshair; background: repeating-conic-gradient(#3a3234 0 25%, #282123 0 50%) 0 0 / 22px 22px; }
+.chip:disabled { opacity: .45; }
 .cropper { display: grid; gap: 12px; }
 .cropbox { position: relative; justify-self: center; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; border-radius: 12px; }
 .cropbox img { max-height: 56vh; pointer-events: none; }

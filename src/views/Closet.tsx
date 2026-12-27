@@ -1,51 +1,87 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
-import { ArrowUpRight, Camera, Check, Crop, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { ArrowUpRight, Brush, Camera, Check, Crop, Images, Plus, Scissors, Trash2 } from 'lucide-react';
 import { CATS, COLORS, catName, eur } from '../catalog';
+import { autocut } from '../autocut';
 import { crop, shrink } from '../cutout';
-import { toast, uid, update, useStore } from '../store';
-import { Chip, Empty, Sheet, go } from '../ui';
+import { getState, toast, uid, update, useStore } from '../store';
+import { Chip, Empty, Sheet, go, shotOf } from '../ui';
 import type { Cat, Own } from '../types';
+import { Retouch } from './Retouch';
 import { newFit, suggest } from './Fits';
 import { parseShare, safeUrl, siteOf } from '../../scripts/finds.mjs';
 
 export const blank = (): Own => ({ id: uid(), name: '', c: 'pants', brand: '', size: '', color: '', price: 0, img: '', added: Date.now() });
+/** Ältere Teile ohne Freistellung nachholen, eins nach dem anderen */
+let working = false;
+async function cutAll(tell: (left: number) => void) {
+  if (working) return;
+  working = true;
+  try {
+    const todo = () => getState().closet.filter((o) => !o.wish && o.img && !o.cut);
+    for (let o = todo()[0]; o; o = todo()[0]) {
+      tell(todo().length);
+      const src = o.img, id = o.id;
+      let r;
+      try { r = await autocut(src); } catch { break; } // offline oder zu alter Browser: beim nächsten Öffnen wieder
+      update((s) => ({ closet: s.closet.map((c) => (c.id === id && c.img === src ? { ...c, ...cutFields(src, r) } : c)) }));
+    }
+  } finally { working = false; tell(0); }
+}
+const cutFields = (raw: string, r: Awaited<ReturnType<typeof autocut>>): Partial<Own> => (r.ok ? { img: r.img, raw, cut: 'auto', box: r.box, ratio: r.ratio } : { img: raw, raw: undefined, cut: 'no', box: undefined, ratio: undefined });
+
 export function Closet() {
   const all = useStore((s) => s.closet);
   const closet = useMemo(() => all.filter((o) => !o.wish), [all]);
   const [cat, setCat] = useState<Cat | ''>('');
   const [edit, setEdit] = useState<Own | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [step, setStep] = useState(0);
+  const [left, setLeft] = useState(0);
+  const waiting = closet.some((o) => o.img && !o.cut);
+  useEffect(() => { if (waiting) void cutAll(setLeft); }, [waiting]);
+  const next = () => { if (step + 1 < files.length) { setStep(step + 1); setEdit(blank()); } else { setFiles([]); setEdit(null); } };
+  const many = <label className="btn soft"><Images size={18} /> Mehrere Fotos<input id="photos" className="hide" type="file" accept="image/*" multiple onChange={(e) => {
+    const f = [...(e.target.files ?? [])]; e.target.value = '';
+    if (f.length) { setFiles(f); setStep(0); setEdit(blank()); }
+  }} /></label>;
   const list = closet.filter((c) => !cat || c.c === cat);
-  const form = edit && <OwnForm own={edit} known={closet.some((c) => c.id === edit.id)} onClose={() => setEdit(null)} />;
-  if (!closet.length) return <><Empty title="Dein Schrank ist leer"><p>Fotografier ein Teil flach auf hellem Boden oder am Bügel vor der Wand. Der Hintergrund wird in Fits automatisch entfernt.</p><button className="btn" onClick={() => setEdit(blank())}><Plus size={18} /> Erstes Teil eintragen</button></Empty>{form}</>;
+  const form = edit && <OwnForm key={edit.id} own={edit} known={closet.some((c) => c.id === edit.id)} file={files[step]} step={files.length > 1 ? `${step + 1} von ${files.length}` : ''} onSaved={files.length ? next : undefined} onClose={() => { setFiles([]); setEdit(null); }} />;
+  if (!closet.length) return <><Empty title="Dein Schrank ist leer"><p>Fotografier jedes Teil einzeln und ganz im Bild, flach auf dem Boden oder am Bügel. Der Hintergrund verschwindet automatisch.</p><button className="btn" onClick={() => setEdit(blank())}><Plus size={18} /> Erstes Teil eintragen</button>{many}</Empty>{form}</>;
   return (
     <section>
-      <div className="head"><h1>Schrank</h1><button className="btn" onClick={() => setEdit(blank())}><Plus size={18} /> Teil eintragen</button></div>
-      <p className="meta">{closet.length} {closet.length === 1 ? 'Teil' : 'Teile'} im Wert von {eur(closet.reduce((s, c) => s + c.price, 0))}</p>
+      <div className="head"><h1>Schrank</h1><div className="wrap">{many}<button className="btn" onClick={() => setEdit(blank())}><Plus size={18} /> Teil eintragen</button></div></div>
+      <p className="meta">{closet.length} {closet.length === 1 ? 'Teil' : 'Teile'} im Wert von {eur(closet.reduce((s, c) => s + c.price, 0))}{left > 0 && <span role="status">. Stelle noch {left} {left === 1 ? 'Foto' : 'Fotos'} frei …</span>}</p>
       <div className="scroller"><Chip on={!cat} onClick={() => setCat('')}>Alles</Chip>{CATS.filter((c) => closet.some((o) => o.c === c.id)).map((c) => <Chip key={c.id} on={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</Chip>)}
         <button className="chip" onClick={async () => go(`/fit/${newFit(await suggest([], 'closet'))}`)}>Fit aus meinem Schrank</button></div>
       <div className="grid">{list.map((o) => (
         <button key={o.id} className="card" onClick={() => setEdit(o)}>
-          <div className="shot">{o.img ? <img src={o.img} alt="" loading="lazy" /> : <span className="noimg">Kein Foto</span>}{o.size && <span className="tag">{o.size}</span>}</div>
+          <div className={shotOf(o)}>{o.img ? <img src={o.img} alt="" loading="lazy" /> : <span className="noimg">Kein Foto</span>}{o.size && <span className="tag">{o.size}</span>}</div>
           <span className="brand">{o.brand || catName(o.c)}</span><span className="name">{o.name}</span>
         </button>))}</div>
       {form}
     </section>
   );
 }
-export function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onClose: () => void }) {
+export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { own: Own; known: boolean; onClose: () => void; file?: File; step?: string; onSaved?: () => void }) {
   const [o, setO] = useState(own);
   const [busy, setBusy] = useState(false);
   const [cutting, setCutting] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  const [picked, setPicked] = useState(known);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; if (first) void file(first); return () => { alive.current = false; }; }, []);
+  const editing = cutting || fixing;
   const [link, setLink] = useState(own.url ?? '');
   const paste = (text: string) => { const p = parseShare(text); setLink(p.url || text); setO((x) => ({ ...x, url: p.url, name: x.name || p.name })); };
   const set = (p: Partial<Own>) => setO((x) => ({ ...x, ...p }));
   const save = (bought = false) => {
     if (link.trim() && !safeUrl(link.trim())) return toast('Der Link ist unvollständig. Er muss mit https:// anfangen.');
-    const done = { ...o, wish: bought ? undefined : o.wish, name: o.name.trim() || `${COLORS[o.color]?.[0] ?? ''} ${catName(o.c)}`.trim() };
+    const done = { ...o, wish: bought ? undefined : o.wish, name: o.name.trim() || [ONE[o.c], COLORS[o.color]?.[0].toLowerCase()].filter(Boolean).join(', ') };
     update((s) => ({
       closet: known ? s.closet.map((c) => (c.id === o.id ? done : c)) : [done, ...s.closet],
       fits: s.fits.map((f) => ({ ...f, pieces: f.pieces.map((p) => (p.own && p.ref === o.id ? { ...p, name: done.name, brand: done.brand, c: done.c, price: done.wish ? done.price : 0 } : p)) })),
     }));
+    if (onSaved) return onSaved();
     if (bought) toast('Liegt jetzt in deinem Schrank.', { label: 'Ansehen', run: () => go('/schrank') });
     onClose();
   };
@@ -55,24 +91,43 @@ export function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onC
     toast('Teil entfernt.', { label: 'Rückgängig', run: () => update(() => ({ closet: before.closet, fits: before.fits })) });
     onClose();
   };
+  /** Hintergrund entfernen; bei neuen Teilen Kategorie und Farbe gleich mit raten */
+  const cutIt = async (raw: string) => {
+    setBusy(true);
+    set({ img: raw, raw: undefined, cut: 'no', box: undefined, ratio: undefined });
+    try {
+      const r = await autocut(raw);
+      if (!alive.current) return;
+      setO((x) => ({ ...x, ...cutFields(raw, r), ...(r.ok && !picked && { c: r.kind }), ...(r.ok && !x.color && { color: r.color }) }));
+      if (!r.ok) toast('Kein einzelnes Teil erkannt. Zuschneiden hilft, oder ein Foto, auf dem das Teil ganz drauf ist.');
+    } catch { toast('Freistellen klappt gerade nicht. Beim ersten Mal braucht es Internet.'); set({ cut: undefined }); }
+    if (alive.current) setBusy(false);
+  };
   const file = async (f?: File) => {
     if (!f) return;
     setBusy(true);
-    try { set({ img: await shrink(f, o.wish ? 1800 : 900) }); } catch { toast('Dieses Bild kann der Browser nicht lesen. JPG oder PNG klappt immer.'); }
+    try { await cutIt(await shrink(f, o.wish ? 1800 : 1200)); } catch { toast('Dieses Bild kann der Browser nicht lesen. JPG oder PNG klappt immer.'); }
     setBusy(false);
   };
   return (
-    <Sheet title={o.wish ? (known ? 'Fund bearbeiten' : 'Fund speichern') : known ? 'Teil bearbeiten' : 'Teil eintragen'} onClose={onClose}
-      foot={<>{known && <button className="btn soft" onClick={remove}><Trash2 size={18} /> Entfernen</button>}<button className="btn" disabled={busy || cutting} onClick={() => save()}>Speichern</button></>}>
+    <Sheet title={o.wish ? (known ? 'Fund bearbeiten' : 'Fund speichern') : known ? 'Teil bearbeiten' : step ? `Teil ${step}` : 'Teil eintragen'} onClose={onClose}
+      foot={editing ? undefined : <>{known && <button className="btn soft" onClick={remove}><Trash2 size={18} /> Entfernen</button>}{step && <button className="btn soft" onClick={onSaved}>Überspringen</button>}<button className="btn" disabled={busy} onClick={() => save()}>{step ? 'Weiter' : 'Speichern'}</button></>}>
       {o.wish && <div className="fields single"><label>Link zur Anzeige<input id="o-url" value={link} onChange={(e) => paste(e.target.value)} placeholder="Aus Vinted oder Kleinanzeigen einfügen" autoCapitalize="off" /></label></div>}
       {known && o.wish && <div className="wrap findacts">{o.url && <a className="btn soft" href={o.url} target="_blank" rel="noopener noreferrer">Bei {siteOf(o.url)} öffnen <ArrowUpRight size={18} /></a>}<button className="btn soft" onClick={() => save(true)}><Check size={18} /> Gekauft</button></div>}
-      {cutting ? <Cropper src={o.img} onDone={(img) => { if (img) set({ img }); setCutting(false); }} /> : <>
-        <label className="photo">{o.img ? <img src={o.img} alt="Foto des Teils" /> : <><Camera size={28} /><span>{busy ? 'Lädt …' : o.wish ? 'Screenshot oder Foto auswählen' : 'Foto aufnehmen oder auswählen'}</span></>}
-          <input id="photo" type="file" accept="image/*" onChange={(e) => file(e.target.files?.[0])} /></label>
-        {o.img.startsWith('data:') && <button className="btn soft cropbtn" onClick={() => setCutting(true)}><Crop size={18} /> Zuschneiden</button>}
+      {cutting ? <Cropper src={o.raw ?? o.img} onDone={(img) => { setCutting(false); if (img) void cutIt(img); }} />
+        : fixing ? <Retouch raw={o.raw!} img={o.img} box={o.box!} onDone={(r) => { setFixing(false); if (r) set({ img: r.img, box: r.box, ratio: r.ratio }); }} /> : <>
+        <label className={`photo ${o.cut === 'auto' ? 'clear' : ''} ${busy ? 'busy' : ''}`}>{o.img ? <img src={o.img} alt="Foto des Teils" /> : <><Camera size={28} /><span>{busy ? 'Lädt …' : o.wish ? 'Screenshot oder Foto auswählen' : 'Foto aufnehmen oder auswählen'}</span></>}
+          {busy && o.img && <span className="tag" role="status">Hintergrund wird entfernt …</span>}
+          <input id="photo" type="file" accept="image/*" disabled={busy} onChange={(e) => file(e.target.files?.[0])} /></label>
+        {o.img && !busy && <div className="wrap phototools">
+          {o.cut === 'auto' && o.raw && o.box && <button className="chip" onClick={() => setFixing(true)}><Brush size={16} /> Nachbessern</button>}
+          <button className="chip" onClick={() => setCutting(true)}><Crop size={16} /> Zuschneiden</button>
+          {o.cut === 'auto' && o.raw ? <button className="chip" onClick={() => set({ img: o.raw!, raw: undefined, cut: 'no', box: undefined, ratio: undefined })}>Original behalten</button>
+            : o.cut !== 'auto' && <button className="chip" onClick={() => cutIt(o.img)}><Scissors size={16} /> Freistellen</button>}
+        </div>}
       </>}
       <h3>Kategorie</h3>
-      <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={o.c === c.id} onClick={() => set({ c: c.id })}>{c.name}</Chip>)}</div>
+      <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={o.c === c.id} onClick={() => { setPicked(true); set({ c: c.id }); }}>{c.name}</Chip>)}</div>
       <div className="fields">
         <label>Name<input id="o-name" value={o.name} onChange={(e) => set({ name: e.target.value })} placeholder="Schwarze Baggy" /></label>
         <label>Marke<input id="o-brand" value={o.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Southpole" /></label>
@@ -84,6 +139,7 @@ export function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onC
     </Sheet>
   );
 }
+const ONE: Record<Cat, string> = { pants: 'Hose', jackets: 'Jacke', hoodies: 'Hoodie', tops: 'Top', skirts: 'Rock', shoes: 'Schuhe', acc: 'Accessoire' };
 type Rect = { x: number; y: number; w: number; h: number };
 /** Rahmen aufziehen, damit vom Screenshot nur das Teil bleibt */
 function Cropper({ src, onDone }: { src: string; onDone: (img: string | null) => void }) {

@@ -5,7 +5,7 @@ import { blocked, categorize, genderOf, normSize, sizeFromTitle, styleTags } fro
 test('Größen', () => {
   for (const [raw, cat, shoes, g, want] of [
     ['Medium', 'tops', , 'u', ['M']], ['2XL', 'tops', , 'u', ['XXL']], ['S/M', 'acc', , 'u', ['S', 'M']], ['L (Pre-order)', 'tops', , 'u', ['L']],
-    ['W32 / L34', 'pants', , 'm', ['W32']], ['26"', 'pants', , 'w', ['W26']], ['W24 L30', 'pants', , 'w', ['W24']],
+    ['W32 / L34', 'pants', , 'm', ['W32']], ['F.2XL', 'tops', , 'u', ['XXL']], ['F.S', 'pants', , 'u', ['S']], ['26"', 'pants', , 'w', ['W26']], ['W24 L30', 'pants', , 'w', ['W24']],
     ['EU 42.5 / US 9', 'shoes', , 'u', ['EU42']], ['UK 6', 'shoes', 'ukw', 'w', ['EU39']], ['9', 'shoes', 'us', 'u', ['EU42']],
     ['UK 10', 'skirts', , 'w', ['M']], ['One size', 'acc', , 'u', ['OS']], ['110cm', 'acc', , 'u', ['OS']], ['2', 'jackets', , 'u', ['M']], ['Quatsch', 'tops', , 'u', []],
   ]) assert.deepEqual(normSize(raw, cat, shoes, g), want, raw);
