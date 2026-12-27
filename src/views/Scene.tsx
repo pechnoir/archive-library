@@ -7,7 +7,7 @@ import { openLibrary } from './Library';
 const SAVE: [string, string][] = [
   ['Erst gebraucht, dann neu', 'Baggy Denim, Trackjacken und Leder werden mit dem Tragen besser. Such auf Vinted und Kleinanzeigen nach „Southpole“, „Ecko“, „Karl Kani“, „Miss Sixty“ oder „Diesel“ statt nach „Y2K“. Das Wort treibt den Preis.'],
   ['Ein Statement pro Fit', 'Gib das Geld für die Hose oder die Jacke aus, der Rest darf ein weißes Tanktop sein.'],
-  ['Einfuhr mitrechnen', 'Bei Paketen von außerhalb der EU kommen 19 % Einfuhrumsatzsteuer dazu und seit Juli 2026 pauschal 3 € Zoll, je nach Quelle pro Warenart oder pro Sendung. Mehrere Teile zusammen zu bestellen spart vor allem Versand.'],
+  ['Einfuhr mitrechnen', 'Bei Paketen von außerhalb der EU kommen 19 % Einfuhrumsatzsteuer dazu und bis 150 € Warenwert 5 € je Warenart: 3 € Zoll und 2 € Abfertigung. Mehrere Teile zusammen zu bestellen spart vor allem Versand.'],
   ['Größe größer ist nicht baggy', 'Eine zu große Slim-Jeans bleibt am Bein eng. Vergleich die Saumweite in der Maßtabelle, ab etwa 25 cm fällt sie wirklich über den Schuh.'],
 ];
 const BERLIN: [string, string][] = [

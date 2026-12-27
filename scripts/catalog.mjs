@@ -42,7 +42,7 @@ async function rates() {
     const tgz = execFileSync('ls', [dir]).toString().trim();
     const json = execFileSync('tar', ['-xzOf', join(dir, tgz), 'package/v1/currencies/eur.json'], { maxBuffer: 1e7 }).toString();
     const { eur, date } = JSON.parse(json);
-    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp, AUD: 1 / eur.aud, CAD: 1 / eur.cad };
+    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp, AUD: 1 / eur.aud, CAD: 1 / eur.cad, CNY: 1 / eur.cny };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 

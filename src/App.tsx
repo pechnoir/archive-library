@@ -10,6 +10,7 @@ import { Favs } from './views/Favs';
 import { ForYou } from './views/ForYou';
 import { Me } from './views/Me';
 import { Scene } from './views/Scene';
+import { Taobao } from './views/Taobao';
 import { Pair } from './views/Sync';
 
 const TABS = [
@@ -44,8 +45,8 @@ export function App() {
   }, []);
 
   const { page, id } = route;
-  const tab = page === 'teil' || page === 'szene' ? '' : page === 'fit' ? 'fits' : page === 'koppeln' ? 'ich' : page;
-  const known = ['', 'teil', 'szene', 'fuerdich', 'fits', 'fit', 'schrank', 'gemerkt', 'ich', 'koppeln'].includes(page);
+  const tab = page === 'teil' || page === 'szene' || page === 'taobao' ? '' : page === 'fit' ? 'fits' : page === 'koppeln' ? 'ich' : page;
+  const known = ['', 'teil', 'szene', 'taobao', 'fuerdich', 'fits', 'fit', 'schrank', 'gemerkt', 'ich', 'koppeln'].includes(page);
   return (
     <>
       <header className="top">
@@ -66,6 +67,7 @@ export function App() {
           <div hidden={page !== '' && known}><Library active={page === '' || !known} /></div>
           {page === 'teil' && <Product key={id} id={id} />}
           {page === 'szene' && <Scene />}
+          {page === 'taobao' && <Taobao key={id} id={id} />}
           {page === 'fuerdich' && <ForYou />}
           {page === 'fits' && <Fits />}
           {page === 'fit' && <FitEditor key={id} id={id} />}

@@ -10,6 +10,7 @@ import { Retouch } from './Retouch';
 import { WorthIt } from './Worth';
 import { thingOf } from '../worth';
 import { newFit, suggest } from './Fits';
+import { AgentLinks } from './Taobao';
 import { parseShare, safeUrl, siteOf } from '../../scripts/finds.mjs';
 
 export const blank = (): Own => ({ id: uid(), name: '', c: 'pants', brand: '', size: '', color: '', price: 0, img: '', added: Date.now() });
@@ -115,6 +116,7 @@ export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { o
     <Sheet title={o.wish ? (known ? 'Fund bearbeiten' : 'Fund speichern') : known ? 'Teil bearbeiten' : step ? `Teil ${step}` : 'Teil eintragen'} onClose={onClose}
       foot={editing ? undefined : <>{known && <button className="btn soft" onClick={remove}><Trash2 size={18} /> Entfernen</button>}{step && <button className="btn soft" onClick={onSaved}>Überspringen</button>}<button className="btn" disabled={busy} onClick={() => save()}>{step ? 'Weiter' : 'Speichern'}</button></>}>
       {o.wish && <div className="fields single"><label>Link zur Anzeige<input id="o-url" value={link} onChange={(e) => paste(e.target.value)} placeholder="Aus Vinted oder Kleinanzeigen einfügen" autoCapitalize="off" /></label></div>}
+      {o.wish && <AgentLinks text={link} />}
       {known && o.wish && <div className="wrap findacts">{o.url && <a className="btn soft" href={o.url} target="_blank" rel="noopener noreferrer">Bei {siteOf(o.url)} öffnen <ArrowUpRight size={18} /></a>}<button className="btn soft" onClick={() => save(true)}><Check size={18} /> Gekauft</button></div>}
       {cutting ? <Cropper src={o.raw ?? o.img} onDone={(img) => { setCutting(false); if (img) void cutIt(img); }} />
         : fixing ? <Retouch raw={o.raw!} img={o.img} box={o.box!} onDone={(r) => { setFixing(false); if (r) set({ img: r.img, box: r.box, ratio: r.ratio }); }} /> : <>

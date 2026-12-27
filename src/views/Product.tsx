@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, Layers, Shirt } from 'lucide-react';
+import { ArrowUpRight, Camera, ChevronLeft, Layers, Shirt } from 'lucide-react';
 import { alternatives, brandOf, byId, bySize, catName, PATTERNS, catalog, eur, fits, hasSizes, img, legs, linkOf, live, matching, mySizes, secondHand, shopOf, sizeLabel, styleName, wordsFor, type Live } from '../catalog';
 import { bestImage } from '../cutout';
 import { getState, toast, update, useStore } from '../store';
@@ -7,6 +7,7 @@ import { Empty, HeartBtn, Price, Row, Tribal, go } from '../ui';
 import { newFit, pieceFrom, pieceOwn } from './Fits';
 import { openLibrary } from './Library';
 import { MeasureUp } from './Measure';
+import { ImageSearch } from './Taobao';
 import { WorthIt } from './Worth';
 
 export function Product({ id }: { id: string }) {
@@ -15,6 +16,7 @@ export function Product({ id }: { id: string }) {
   const item = byId.get(id) ?? getState().favs.find((f) => f.item.id === id)?.item;
   const [now, setNow] = useState<Live | 'gone' | 'fail' | null>(null);
   const [pick, setPick] = useState(false);
+  const [tao, setTao] = useState(false);
   useEffect(() => {
     if (!item) return;
     document.title = `${item.t}, ${brandOf(item)}`;
@@ -51,7 +53,7 @@ export function Product({ id }: { id: string }) {
         <h1>{item.t}</h1>
         <div className="big-price"><Price item={item} /></div>
         <p className="meta">{shop.name}, {shop.city}. Preis vom {new Date(shop.updated ?? catalog.updated).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}.
-          {shop.zone === 'import' && ' Versand von außerhalb der EU möglich: Dann kommen 19 % Einfuhrumsatzsteuer und meist 3 € Zoll dazu, falls der Shop das nicht schon einrechnet.'}</p>
+          {shop.zone === 'import' && ' Versand von außerhalb der EU möglich: Dann kommen 19 % Einfuhrumsatzsteuer dazu, bis 150 € Warenwert außerdem 5 € Zoll und Abfertigung je Warenart, falls der Shop das nicht schon einrechnet.'}</p>
 
         {item.v && <p className="mega-note"><strong>Mega Baggy.</strong> {item.v === 'm' ? (leg ? `In Größe ${sizeLabel(leg.size)} ${[leg.hem && `${leg.hem} cm Saum`, leg.thigh && `${leg.thigh} cm Oberschenkel`].filter(Boolean).join(' und ')} rundherum. Normale Baggys haben 56 bis 64 cm Saum.` : 'Der Shop gibt eine extrem weite Beinöffnung an.') : 'So nennt es der Shop. Genaue Beinmaße stehen nicht dabei.'}</p>}
         {sizes.length > 0 && <div className="sizes" role="list" aria-label="Größen">{sizes.map(({ z, ok }) => <span role="listitem" key={z} className={`${ok ? '' : 'out'} ${mine.includes(z) ? 'mine' : ''}`} aria-label={`${sizeLabel(z)} ${ok ? 'verfügbar' : 'ausverkauft'}`}>{sizeLabel(z)}</span>)}</div>}
@@ -68,6 +70,8 @@ export function Product({ id }: { id: string }) {
           <button className="btn soft" onClick={() => setPick(!pick)} aria-expanded={pick}><Layers size={18} /> In einen Fit</button>
           <button className="btn soft" disabled={owned} onClick={addOwn}><Shirt size={18} /> {owned ? 'In deinem Schrank' : 'Hab ich'}</button>
         </div>
+        <button className="btn soft wide" onClick={() => setTao(true)}><Camera size={18} /> Auf Taobao mit Bild suchen</button>
+        {tao && <ImageSearch item={item} onClose={() => setTao(false)} />}
         {pick && <FitPick onPick={(fitId) => {
           const piece = pieceFrom(item);
           const target = fitId ?? newFit([]);
