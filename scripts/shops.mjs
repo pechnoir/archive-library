@@ -6,6 +6,8 @@ export const SHOPS = [
   // Berlin
   s('prohibited', 'Prohibited', 'prohibited.shop', 'Berlin', 'eu', 'u', ['berlin']),
   s('nized', 'NiZED', 'www.nized.de', 'Berlin', 'eu', 'u', ['berlin', 'rave'], { pages: 4 }),
+  s('onvacation', 'On Vacation', 'www.on-vacation.club', 'Berlin', 'eu', 'u', ['berlin'], { cap: 60 }),
+  s('sourkrauts', 'Sourkrauts', 'www.sourkrauts.de', 'Strausberg bei Berlin', 'eu', 'u', ['berlin'], { cap: 60 }),
   s('namilia', 'Namilia', 'namilia.com', 'Berlin', 'eu', 'w', ['berlin', 'rave', 'y2k']),
   // Deutschland & EU
   s('vicinity', 'Vicinity', 'www.vicinityclo.de', 'Sindelfingen', 'eu', 'u', ['baggy']),
@@ -22,6 +24,9 @@ export const SHOPS = [
   s('racer', 'Racer Worldwide', 'racerworldwide.net', 'Tallinn', 'eu', 'u', ['opium', 'y2k'], { pages: 3 }),
   s('polar', 'Polar Skate Co.', 'polarskateco.com', 'Malmö', 'eu', 'u', ['baggy'], { pages: 3 }),
   s('scuffers', 'Scuffers', 'scuffers.com', 'Madrid', 'eu', 'u', [], { pages: 3 }),
+  s('cleptomanicx', 'Cleptomanicx', 'www.cleptomanicx.com', 'Hamburg', 'eu', 'u', [], { pages: 3 }),
+  s('dailypaper', 'Daily Paper', 'www.dailypaperclothing.com', 'Amsterdam', 'eu', 'u', [], { pages: 2 }),
+  s('badinka', 'Badinka', 'www.badinka.com', 'Sofia', 'eu', 'w', ['rave'], { pages: 4, cap: 80 }),
   // China & Asien
   s('aelfric', 'Aelfric Eden', 'www.aelfriceden.com', 'Shenzhen', 'import', 'u', ['china', 'y2k'], { pages: 5, cap: 260 }),
   s('personsoul', 'Personsoul', 'personsoul.com', 'Hongkong', 'import', 'u', ['china', 'opium'], { pages: 3, cap: 200 }),
@@ -29,6 +34,7 @@ export const SHOPS = [
   s('chinasquad', 'ChinaSquad', 'chinasquad.com', 'China / New York', 'import', 'u', ['china'], { pages: 4, cap: 260, multi: true }),
   s('glitchcupids', 'Glitch Cupids', 'glitchcupids.com', 'London', 'import', 'u', ['china', 'y2k'], { pages: 4, cap: 220, multi: true }),
   s('roaringwild', 'Roaringwild', 'roaringwild.com', 'Shenzhen', 'import', 'u', ['china'], { pages: 3 }),
+  s('misssixty', 'Miss Sixty', 'misssixty.com', 'Hongkong', 'import', 'w', ['y2k'], { pages: 6 }),
   // UK
   s('minga', 'Minga London', 'www.mingalondon.com', 'London', 'import', 'u', ['grunge', 'y2k'], { pages: 4, cap: 200 }),
   s('raggedpriest', 'The Ragged Priest', 'theraggedpriest.com', 'Watford', 'import', 'w', ['grunge', 'y2k'], { pages: 2 }),
@@ -46,6 +52,9 @@ export const SHOPS = [
   s('dropdead', 'Drop Dead', 'dropdead.world', 'Sheffield', 'import', 'u', ['grunge', 'y2k'], { pages: 2 }),
   s('long', 'Long Clothing', 'longclothing.com', 'London', 'import', 'u', ['grunge', 'rave'], { pages: 2 }),
   s('cernucci', 'Cernucci', 'www.cernucci.com', 'Manchester', 'import', 'm', ['baggy'], { pages: 3 }),
+  s('hoodrich', 'Hoodrich', 'hoodrichuk.com', 'Watford', 'import', 'u', ['baggy', 'sport'], { pages: 3 }),
+  s('santacruz', 'Santa Cruz', 'www.santacruzskateboards.eu', 'Großbritannien', 'import', 'u', ['grunge'], { pages: 3, cap: 100 }),
+  s('blvck', 'Blvck', 'blvck.com', 'Portlaoise', 'eu', 'u', ['opium'], { pages: 2, cap: 100 }),
   // USA
   s('mnml', 'mnml', 'mnml.la', 'Columbus', 'import', 'm', ['baggy'], { pages: 3, cap: 180 }),
   s('hyperdenim', 'Hyper Denim', 'hyperdenim.com', 'Torrance', 'import', 'm', ['baggy'], { pages: 2 }),
@@ -60,7 +69,7 @@ export const SHOPS = [
   s('babyphat', 'Baby Phat', 'babyphat.com', 'New York', 'import', 'w', ['y2k'], { pages: 3 }),
   s('unif', 'UNIF', 'www.unifclothing.com', 'Los Angeles', 'import', 'w', ['grunge', 'y2k'], { pages: 3 }),
   s('iamgia', 'I.AM.GIA', 'iamgia.com', 'Los Angeles', 'import', 'w', ['y2k'], { pages: 3 }),
-  s('brokenpromises', 'Broken Promises', 'brokenpromisesco.com', 'Lancaster', 'import', 'u', ['grunge'], { pages: 3 }),
+  s('brokenpromises', 'Broken Promises', 'brokenpromisesco.com', 'Lancaster', 'import', 'u', ['grunge'], { pages: 3, body: true }),
   s('vampirefreaks', 'VampireFreaks', 'vampirefreaks.com', 'Stroudsburg', 'import', 'u', ['grunge', 'rave'], { pages: 4 }),
   s('foxblood', 'Foxblood', 'www.foxblood.com', 'Los Angeles', 'import', 'w', ['grunge'], { pages: 2, cap: 90 }),
   s('blackcraft', 'Blackcraft', 'www.blackcraftcult.com', 'Avella', 'import', 'u', ['grunge'], { cap: 80 }),
@@ -68,6 +77,17 @@ export const SHOPS = [
   s('welcome', 'Welcome Skateboards', 'welcomeskateboards.com', 'Lake Forest', 'import', 'u', ['grunge'], { cap: 80 }),
   s('ripndip', 'RIPNDIP', 'www.ripndipclothing.com', 'Los Angeles', 'import', 'u', [], { pages: 3, cap: 90 }),
   s('etnies', 'etnies', 'etnies.com', 'Lake Forest', 'import', 'u', ['y2k', 'baggy'], { shoes: 'us' }),
+  s('kikwear', 'Kikwear', 'kikwear.com', 'Los Angeles', 'import', 'u', ['baggy', 'rave', 'y2k']),
+  s('huf', 'HUF', 'hufworldwide.com', 'Los Angeles', 'import', 'u', [], { pages: 3, cap: 110 }),
+  s('primitive', 'Primitive', 'primitiveskate.com', 'Seal Beach', 'import', 'u', ['baggy'], { pages: 5 }),
+  s('dgk', 'DGK', 'www.dgkallday.com', 'Carlsbad', 'import', 'u', ['baggy'], { pages: 3, cap: 100 }),
+  s('thrasher', 'Thrasher', 'shop.thrashermagazine.com', 'San Francisco', 'import', 'u', ['grunge'], { pages: 3, cap: 70 }),
+  s('hellstar', 'Hellstar', 'hellstar.com', 'Los Angeles', 'import', 'u', ['opium', 'y2k']),
+  s('crooks', 'Crooks & Castles', 'crooksncastles.com', 'Laval', 'import', 'u', ['y2k']),
+  s('coogi', 'COOGI', 'www.coogi.com', 'Great Neck', 'import', 'u', ['y2k'], { cap: 60 }),
+  s('iheartraves', 'iHeartRaves', 'iheartraves.com', 'Anaheim', 'import', 'w', ['rave'], { pages: 3, cap: 90 }),
+  s('valfre', 'Valfré', 'valfre.com', 'Sheridan', 'import', 'w', ['y2k'], { cap: 60 }),
+  s('blackmilk', 'BlackMilk', 'blackmilkclothing.com', 'Brisbane', 'import', 'w', ['grunge'], { pages: 3, cap: 90 }),
   // Vintage / Second Hand (Einzelstücke)
   s('thrifted', 'Thrifted', 'www.thrifted.com', 'London', 'import', 'u', ['vintage'], { multi: true, used: true, cap: 320, collections: ['y2k', 'track-jackets', 'vintage-cargo-carpenter-trousers-16-99', 'vintage-jeans-mix', 'vintage-jerseys', 'all-vintage-jeans-levis-lee-wrangler-16-99', 'vintage-leather-suede-jackets'] }),
   s('rokit', 'Rokit Vintage', 'www.rokit.co.uk', 'London', 'import', 'u', ['vintage'], { multi: true, used: true, pages: 4, cap: 200 }),

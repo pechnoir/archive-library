@@ -7,6 +7,8 @@ import { getState, toast, uid, update, useStore } from '../store';
 import { Chip, Empty, Sheet, go, shotOf } from '../ui';
 import type { Cat, Own } from '../types';
 import { Retouch } from './Retouch';
+import { WorthIt } from './Worth';
+import { thingOf } from '../worth';
 import { newFit, suggest } from './Fits';
 import { parseShare, safeUrl, siteOf } from '../../scripts/finds.mjs';
 
@@ -126,6 +128,7 @@ export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { o
             : o.cut !== 'auto' && <button className="chip" onClick={() => cutIt(o.img)}><Scissors size={16} /> Freistellen</button>}
         </div>}
       </>}
+      {known && o.wish && !editing && <WorthIt thing={thingOf(o)} />}
       <h3>Kategorie</h3>
       <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={o.c === c.id} onClick={() => { setPicked(true); set({ c: c.id }); }}>{c.name}</Chip>)}</div>
       <div className="fields">

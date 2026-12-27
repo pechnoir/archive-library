@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { catalog } from '../catalog';
 import { exportState, importState, setProfile, toast, useStore } from '../store';
 import { Chip } from '../ui';
+import { useSync } from '../sync';
 import { toggle } from './Library';
+import { BodyForm } from './Measure';
+import { SyncBox } from './Sync';
 import type { Profile } from '../types';
 
 const ALPHA = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
 const range = (a: number, b: number, s = 1) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => String(a + i * s));
 const day = (d?: string) => (d ? new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : 'noch nie');
 
-export function Me() {
+export function Me({ at }: { at?: string }) {
+  const on = useSync().phase !== 'off';
+  useEffect(() => { document.title = 'Ich'; if (at === 'masse') document.getElementById('masse')?.scrollIntoView(); }, [at]);
   const p = useStore((s) => s.profile);
   const [cm, setCm] = useState('');
   const inch = Math.round(+cm / 2.54);
@@ -18,6 +23,7 @@ export function Me() {
   const measured = inch >= 23 && inch <= 46;
   return (
     <section className="me">
+      <SyncBox />
       <h1>Deine Größen</h1>
       <p className="meta">Wähl ruhig mehrere aus, zum Beispiel M und L. Danach reicht in der Bibliothek ein Tipp auf „In meiner Größe“.</p>
       <h3>Oberteile und Jacken</h3>{pick('alpha', ALPHA)}
@@ -34,8 +40,10 @@ export function Me() {
       <h3><label htmlFor="budget">Budget pro Teil: {p.budget} €</label></h3>
       <input id="budget" type="range" min={15} max={140} step={5} value={p.budget} onChange={(e) => setProfile({ budget: +e.target.value })} />
 
-      <h2>Handy und Desktop abgleichen</h2>
-      <p className="meta">Größen, Geschmack, Schrank, Funde, Fits und Gemerktes liegen nur in diesem Browser. Zum Umziehen hier sichern und auf dem anderen Gerät laden. Laden ersetzt, was dort steht.</p>
+      <BodyForm />
+
+      <h2>Sicherung</h2>
+      <p className="meta">Eine Datei mit allem, falls mal etwas schiefgeht. Laden ersetzt, was gerade da ist{on ? ', auf allen verbundenen Geräten' : ''}.</p>
       <div className="wrap"><button className="btn soft" onClick={exportState}>Sicherung speichern</button>
         <label className="btn soft">Sicherung laden<input id="restore" className="hide" type="file" accept="application/json,.json" onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = '';

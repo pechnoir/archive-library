@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Conf } from './sync';
 import type { Item, State } from './types';
 
 const EMPTY: State = {
@@ -7,6 +8,8 @@ const EMPTY: State = {
   taste: { styles: ['baggy', 'china', 'berlin', 'opium', 'y2k'], up: [], down: [] },
 };
 let state = EMPTY;
+/** Stand des Abgleichs. Wird immer zusammen mit dem Rest gespeichert, sonst sähe Fehlendes wie gelöscht aus. */
+let extra: Conf | null = null;
 const subs = new Set<() => void>();
 
 // IndexedDB statt localStorage: Fotos aus dem Schrank sprengen sonst das 5-MB-Limit.
@@ -31,6 +34,7 @@ async function flush() {
       for (const [k, v] of now) if (stored.get(k) !== v) kv.put(v, k);
       for (const k of stored.keys()) if (!now.has(k)) kv.delete(k);
       kv.put({ ...state, closet: state.closet.map((o) => ({ ...o, img: '', raw: undefined })) }, 'state');
+      if (extra) kv.put(extra, 'sync'); else kv.delete('sync');
       tx.oncomplete = () => { stored = now; ok(); }; tx.onerror = tx.onabort = () => fail(tx.error);
     });
     saveFailed = false;
@@ -50,7 +54,7 @@ export async function loadState() {
     });
     stored = await new Promise<Map<string, string>>((ok, fail) => {
       const out = new Map<string, string>(), q = d.transaction('kv').objectStore('kv').openCursor();
-      q.onsuccess = () => { const c = q.result; if (!c) return ok(out); if (c.key !== 'state') out.set(String(c.key), c.value); c.continue(); };
+      q.onsuccess = () => { const c = q.result; if (!c) return ok(out); if (c.key === 'sync') extra = c.value; else if (c.key !== 'state') out.set(String(c.key), c.value); c.continue(); };
       q.onerror = () => fail(q.error);
     });
     if (raw) state = merge({ ...raw, closet: raw.closet?.map((o) => ({ ...o, img: stored.get('img:' + o.id) ?? o.img, raw: stored.get('raw:' + o.id) ?? o.raw })) ?? [] });
@@ -65,6 +69,14 @@ export function update(fn: (s: State) => Partial<State>) {
   clearTimeout(timer);
   timer = window.setTimeout(flush, 250);
 }
+export const getExtra = () => extra;
+export function setExtra(e: Conf | null, change?: (s: State) => State) {
+  extra = e;
+  if (change) return update(change);
+  clearTimeout(timer);
+  timer = window.setTimeout(flush, 250);
+}
+export const onChange = (f: () => void) => { subs.add(f); };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const getState = () => state;
 export const useStore = <T,>(sel: (s: State) => T): T => useSyncExternalStore(subscribe, () => sel(state));

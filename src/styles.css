@@ -289,3 +289,33 @@ dd { margin: 4px 0 0; color: var(--dim); font-size: 15px; max-width: 58ch; }
 .board .back.red .tribal { fill: #a50f1c; }
 .swatch .tribal { position: absolute; inset: 0; margin: auto; width: 150%; left: -25%; fill: #4d0610; }
 .swatch:nth-child(3) .tribal { fill: var(--hot); }
+
+/* Lohnt sich das, Maße, Abgleich */
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; margin-top: 28px; align-items: start; }
+.panel { min-width: 0; padding: 20px; border-radius: 22px; background: var(--soft); display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.panel .btn.soft, .panel .chip { background: #2b2123; }
+.panel .btn { align-self: start; }
+.panel h3 { margin: 4px 0 0; }
+.verdict { font-size: 18px; font-weight: 600; }
+.verdict.yes::before, .verdict.maybe::before, .verdict.no::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 10px; border-radius: 50%; background: var(--hot); }
+.verdict.maybe::before { background: none; box-shadow: inset 0 0 0 3px var(--hot); }
+.verdict.no::before { background: none; box-shadow: inset 0 0 0 2px var(--dim); }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 28px; list-style: none; margin: 0; padding: 0; }
+.facts li { display: flex; flex-direction: column; }
+.facts b { font-size: 21px; font-weight: 650; }
+.facts span { color: var(--dim); font-size: 14px; }
+.thumbs { display: grid; grid-auto-flow: column; grid-auto-columns: 84px; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.thumbs figure { margin: 0; min-width: 0; }
+.thumbs .shot { border-radius: 14px; }
+.thumbs figcaption { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+.cm { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.cm th { text-align: left; font-weight: 500; color: var(--dim); }
+.cm th, .cm td { padding: 8px 6px 8px 0; border-top: 1px solid var(--line); }
+.cm thead th { border: 0; font-size: 13px; }
+.cm .off td:last-child { color: var(--hot-ink); font-weight: 600; }
+.qr { width: min(260px, 100%); aspect-ratio: 1; padding: 14px; border-radius: 18px; background: #fff; }
+.qr svg { width: 100%; height: 100%; display: block; }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.panel h2 { margin: 0; }
+.sync { margin-bottom: 30px; max-width: 760px; }
+.pair { display: grid; gap: 14px; justify-items: start; max-width: 620px; }

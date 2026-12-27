@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SHOPS } from './shops.mjs';
+import { measures } from './measure.mjs';
 import { blocked, categorize, colorTags, genderOf, normSize, sizeFromTitle, styleTags } from './normalize.mjs';
 
 const OUT = new URL('../public/data/catalog.json', import.meta.url);
@@ -40,7 +41,7 @@ async function rates() {
     const tgz = execFileSync('ls', [dir]).toString().trim();
     const json = execFileSync('tar', ['-xzOf', join(dir, tgz), 'package/v1/currencies/eur.json'], { maxBuffer: 1e7 }).toString();
     const { eur, date } = JSON.parse(json);
-    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp };
+    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp, AUD: 1 / eur.aud };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -82,12 +83,13 @@ function convert(shop, p, fx, currency) {
   const escName = shop.name.replace(/[^\w ]/g, '.');
   const title = p.title.replace(new RegExp(`^${escName}\\s+(?=\\S)`, 'i'), '').replace(/\s*\|\s*Inflation.*$/i, '').replace(/^[\s\-–:|·]+/, '').replace(/\s+/g, ' ').trim();
   const text = `${p.title} ${type}`;
+  const m = shop.body && cat === 'pants' ? undefined : measures(p.body_html, cat); // body = Tabelle nennt Körpermaße
   const styles = styleTags(text, shop.styles, p.tags);
   return {
     id: `${shop.id}~${p.handle}`, s: shop.id, t: title.length > 90 ? title.slice(0, 88) + '…' : title,
     ...(shop.multi && p.vendor && p.vendor.toLowerCase() !== shop.name.toLowerCase() && !/thrifted|rokit|messina|dolls kill/i.test(p.vendor) && { b: p.vendor }),
     c: cat, k: sub, g: gender, p: price, ...(was > price * 1.03 && { w: was }),
-    z: inStock, ...(gone.length && { x: gone }), y: styles, f: colorTags(colorText),
+    z: inStock, ...(gone.length && { x: gone }), ...(m && { m }), y: styles, f: colorTags(colorText),
     i: p.images.slice(0, 5).map((i) => i.src.replace(CDN, '').replace(/\?.*$/, '')),
     n: (p.published_at ?? p.created_at ?? '').slice(0, 10),
     _score: styleTags(text, []).length * 2 + (sub === 'jeans' || sub === 'cargo' ? 2 : 0) + (/baggy|wide|flare|y2k|archive|opium/i.test(text) ? 3 : 0) + (price < 60 ? 1 : 0),

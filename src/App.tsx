@@ -10,6 +10,7 @@ import { Favs } from './views/Favs';
 import { ForYou } from './views/ForYou';
 import { Me } from './views/Me';
 import { Scene } from './views/Scene';
+import { Pair } from './views/Sync';
 
 const TABS = [
   ['', 'Bibliothek', Search], ['fuerdich', 'Für dich', Sparkles], ['fits', 'Fits', Layers], ['schrank', 'Schrank', Shirt], ['gemerkt', 'Gemerkt', Heart], ['ich', 'Ich', UserRound],
@@ -43,8 +44,8 @@ export function App() {
   }, []);
 
   const { page, id } = route;
-  const tab = page === 'teil' || page === 'szene' ? '' : page === 'fit' ? 'fits' : page;
-  const known = ['', 'teil', 'szene', 'fuerdich', 'fits', 'fit', 'schrank', 'gemerkt', 'ich'].includes(page);
+  const tab = page === 'teil' || page === 'szene' ? '' : page === 'fit' ? 'fits' : page === 'koppeln' ? 'ich' : page;
+  const known = ['', 'teil', 'szene', 'fuerdich', 'fits', 'fit', 'schrank', 'gemerkt', 'ich', 'koppeln'].includes(page);
   return (
     <>
       <header className="top">
@@ -70,7 +71,8 @@ export function App() {
           {page === 'fit' && <FitEditor key={id} id={id} />}
           {page === 'schrank' && <Closet />}
           {page === 'gemerkt' && <Favs key={id} view={id} />}
-          {page === 'ich' && <Me />}
+          {page === 'ich' && <Me at={id} />}
+          {page === 'koppeln' && <Pair code={id} />}
         </>}
       </main>
       <div className="toast-wrap" role="status">{note && <div className="toast" key={note.id}>{note.text}{note.action && <button onClick={note.action.run}>{note.action.label}</button>}</div>}</div>
