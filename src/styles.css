@@ -347,3 +347,4 @@ dd { margin: 4px 0 0; color: var(--dim); font-size: 15px; max-width: 58ch; }
 .taobao .chip svg { flex: none; }
 .taobao .meta + .wrap { margin-top: 14px; }
 .terms li { display: grid; grid-template-columns: 92px 1fr; }
+.sheet .meta + .wrap:has(+ .photo) { margin: 10px 0 16px; }
