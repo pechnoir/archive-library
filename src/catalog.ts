@@ -92,7 +92,7 @@ const haystack = (i: Item) => {
   return h;
 };
 const seed = Math.floor(Date.now() / 864e5);
-const hash = (s: string) => { let h = seed; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
+export const hash = (s: string) => { let h = seed; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
 let mix: Map<string, number> | null = null;
 /** Tagesmischung: Shops abwechselnd, Kernstile (baggy, China, Opium) und Hosen zuerst */
 function mixRank() {
@@ -126,9 +126,9 @@ export function search(f: Filters, p: Profile): Item[] {
 
 // ── Günstigere Alternativen ────────────────────────────
 const STOP = new Set('the and with in of for a x v2 archive vintage mens womens unisex size cotton'.split(' '));
-const words = (i: Item) => [...new Set(i.t.toLowerCase().match(/[a-zäöüß0-9]{3,}/g) ?? [])].filter((w) => !STOP.has(w)).map((w) => w.replace(/s$/, ''));
+export const words = (i: Pick<Item, 't'>) => [...new Set(i.t.toLowerCase().match(/[a-zäöüß0-9]{3,}/g) ?? [])].filter((w) => !STOP.has(w)).map((w) => w.replace(/s$/, ''));
 let idf: Map<string, number> | null = null;
-function weights() {
+export function weights() {
   if (idf) return idf;
   const n = new Map<string, number>();
   for (const i of catalog.items) for (const w of [...words(i), ...i.y.map((y) => '#' + y)]) n.set(w, (n.get(w) ?? 0) + 1);
@@ -155,18 +155,26 @@ export function alternatives(item: Item, p: Profile, limit = 12): Item[] {
     .filter(([, i]) => { const n = count.get(i.s) ?? 0; count.set(i.s, n + 1); return n < 3; })
     .slice(0, limit).map(([, i]) => i);
 }
+/** Suchlinks zu Gebraucht-Plattformen, neueste zuerst, wo es geht */
+export function markets(q: string, max: number): { name: string; url: string }[] {
+  const e = encodeURIComponent(q);
+  return [
+    { name: 'Vinted', url: `https://www.vinted.de/catalog?search_text=${e}&price_to=${max}&currency=EUR&order=newest_first` },
+    { name: 'Kleinanzeigen', url: `https://www.kleinanzeigen.de/s-preis::${max}/${e.replace(/%20/g, '-')}/k0` },
+    { name: 'Sellpy', url: `https://www.sellpy.de/search?query=${e}` },
+    { name: 'eBay', url: `https://www.ebay.de/sch/i.html?_nkw=${e}&_udhi=${max}&_sop=10` },
+  ];
+}
 export function secondHand(i: Item): { name: string; url: string }[] {
   const kind: Record<string, string> = { jeans: 'jeans', cargo: 'cargo pants', trousers: 'pants', jogger: 'track pants', shorts: 'shorts', jackets: 'jacket', hoodies: 'hoodie', sweats: 'sweater', knit: 'knit sweater', tees: 't-shirt', longsleeves: 'longsleeve', jerseys: 'jersey', shirts: 'shirt', crop: 'top', skirts: 'skirt', dresses: 'dress', shoes: 'shoes', head: 'cap', belts: 'belt', bags: 'bag', jewelry: 'necklace', eyewear: 'sunglasses', other: '' };
   const W = weights();
   const extra = words(i).filter((w) => (W.get(w) ?? 0) > 1.5 && !(kind[i.k] ?? '').includes(w)).sort((a, b) => W.get(a)! - W.get(b)!).slice(0, 2);
-  const q = encodeURIComponent([...extra, kind[i.k]].filter(Boolean).join(' '));
+  const q = [...extra, kind[i.k]].filter(Boolean).join(' ');
   const max = Math.max(5, Math.floor(i.p * 0.8));
   return [
-    { name: 'Vinted', url: `https://www.vinted.de/catalog?search_text=${q}&price_to=${max}&currency=EUR` },
-    { name: 'Kleinanzeigen', url: `https://www.kleinanzeigen.de/s-preis::${max}/${q.replace(/%20/g, '-')}/k0` },
-    { name: 'eBay', url: `https://www.ebay.de/sch/i.html?_nkw=${q}&_udhi=${max}` },
-    { name: 'Depop', url: `https://www.depop.com/search/?q=${q}` },
-    { name: 'Grailed', url: `https://www.grailed.com/shop?query=${q}` },
+    ...markets(q, max),
+    { name: 'Depop', url: `https://www.depop.com/search/?q=${encodeURIComponent(q)}` },
+    { name: 'Grailed', url: `https://www.grailed.com/shop?query=${encodeURIComponent(q)}` },
     { name: 'Bildersuche', url: `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(img(i.i[0], 800))}` },
   ];
 }

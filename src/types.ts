@@ -19,7 +19,9 @@ export interface Profile {
   alpha: string[]; bottoms: string[]; waist: string[]; shoes: string[];
   gender: 'all' | 'm' | 'w'; budget: number;
 }
-export interface Own { id: string; name: string; c: Cat; brand: string; size: string; color: string; price: number; img: string; added: number }
+export interface Own { id: string; name: string; c: Cat; brand: string; size: string; color: string; price: number; img: string; added: number;
+  /** Fund von Vinted & Co., noch nicht gekauft */
+  wish?: boolean; url?: string }
 /** Schnappschuss, damit Fits auch halten, wenn ein Teil aus dem Katalog fliegt */
 export interface Piece {
   key: string; ref: string; own: boolean; name: string; brand: string; c: Cat; price: number;
@@ -29,4 +31,7 @@ export interface Piece {
 }
 export interface Fit { id: string; name: string; bg: string; pieces: Piece[]; updated: number }
 export interface Fav { item: Item; at: number }
-export interface State { profile: Profile; favs: Fav[]; closet: Own[]; fits: Fit[] }
+/** Gelernter Geschmack: feste Lieblingsstile plus Bewertungen */
+export interface Taste { styles: string[]; up: Item[]; down: Item[] }
+export interface SavedSearch { id: string; name: string; url: string }
+export interface State { profile: Profile; favs: Fav[]; closet: Own[]; fits: Fit[]; taste: Taste; searches: SavedSearch[] }

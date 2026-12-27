@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { Camera, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { ArrowUpRight, Camera, Check, Crop, Plus, Trash2 } from 'lucide-react';
 import { CATS, COLORS, catName, eur } from '../catalog';
-import { shrink } from '../cutout';
+import { crop, shrink } from '../cutout';
 import { toast, uid, update, useStore } from '../store';
 import { Chip, Empty, Sheet, go } from '../ui';
 import type { Cat, Own } from '../types';
 import { newFit, suggest } from './Fits';
+import { parseShare, safeUrl, siteOf } from '../../scripts/finds.mjs';
 
-const blank = (): Own => ({ id: uid(), name: '', c: 'pants', brand: '', size: '', color: '', price: 0, img: '', added: Date.now() });
+export const blank = (): Own => ({ id: uid(), name: '', c: 'pants', brand: '', size: '', color: '', price: 0, img: '', added: Date.now() });
 export function Closet() {
-  const closet = useStore((s) => s.closet);
+  const all = useStore((s) => s.closet);
+  const closet = useMemo(() => all.filter((o) => !o.wish), [all]);
   const [cat, setCat] = useState<Cat | ''>('');
   const [edit, setEdit] = useState<Own | null>(null);
   const list = closet.filter((c) => !cat || c.c === cat);
@@ -30,16 +32,21 @@ export function Closet() {
     </section>
   );
 }
-function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onClose: () => void }) {
+export function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onClose: () => void }) {
   const [o, setO] = useState(own);
   const [busy, setBusy] = useState(false);
+  const [cutting, setCutting] = useState(false);
+  const [link, setLink] = useState(own.url ?? '');
+  const paste = (text: string) => { const p = parseShare(text); setLink(p.url || text); setO((x) => ({ ...x, url: p.url, name: x.name || p.name })); };
   const set = (p: Partial<Own>) => setO((x) => ({ ...x, ...p }));
-  const save = () => {
-    const done = { ...o, name: o.name.trim() || `${COLORS[o.color]?.[0] ?? ''} ${catName(o.c)}`.trim() };
+  const save = (bought = false) => {
+    if (link.trim() && !safeUrl(link.trim())) return toast('Der Link ist unvollständig. Er muss mit https:// anfangen.');
+    const done = { ...o, wish: bought ? undefined : o.wish, name: o.name.trim() || `${COLORS[o.color]?.[0] ?? ''} ${catName(o.c)}`.trim() };
     update((s) => ({
       closet: known ? s.closet.map((c) => (c.id === o.id ? done : c)) : [done, ...s.closet],
-      fits: s.fits.map((f) => ({ ...f, pieces: f.pieces.map((p) => (p.own && p.ref === o.id ? { ...p, name: done.name, brand: done.brand, c: done.c } : p)) })),
+      fits: s.fits.map((f) => ({ ...f, pieces: f.pieces.map((p) => (p.own && p.ref === o.id ? { ...p, name: done.name, brand: done.brand, c: done.c, price: done.wish ? done.price : 0 } : p)) })),
     }));
+    if (bought) toast('Liegt jetzt in deinem Schrank.', { label: 'Ansehen', run: () => go('/schrank') });
     onClose();
   };
   const remove = () => {
@@ -51,24 +58,50 @@ function OwnForm({ own, known, onClose }: { own: Own; known: boolean; onClose: (
   const file = async (f?: File) => {
     if (!f) return;
     setBusy(true);
-    try { set({ img: await shrink(f) }); } catch { toast('Dieses Bild kann der Browser nicht lesen. JPG oder PNG klappt immer.'); }
+    try { set({ img: await shrink(f, o.wish ? 1800 : 900) }); } catch { toast('Dieses Bild kann der Browser nicht lesen. JPG oder PNG klappt immer.'); }
     setBusy(false);
   };
   return (
-    <Sheet title={known ? 'Teil bearbeiten' : 'Teil eintragen'} onClose={onClose}
-      foot={<>{known && <button className="btn soft" onClick={remove}><Trash2 size={18} /> Entfernen</button>}<button className="btn" disabled={busy} onClick={save}>Speichern</button></>}>
-      <label className="photo">{o.img ? <img src={o.img} alt="Foto des Teils" /> : <><Camera size={28} /><span>{busy ? 'Lädt …' : 'Foto aufnehmen oder auswählen'}</span></>}
-        <input id="photo" type="file" accept="image/*" onChange={(e) => file(e.target.files?.[0])} /></label>
+    <Sheet title={o.wish ? (known ? 'Fund bearbeiten' : 'Fund speichern') : known ? 'Teil bearbeiten' : 'Teil eintragen'} onClose={onClose}
+      foot={<>{known && <button className="btn soft" onClick={remove}><Trash2 size={18} /> Entfernen</button>}<button className="btn" disabled={busy || cutting} onClick={() => save()}>Speichern</button></>}>
+      {o.wish && <div className="fields single"><label>Link zur Anzeige<input id="o-url" value={link} onChange={(e) => paste(e.target.value)} placeholder="Aus Vinted oder Kleinanzeigen einfügen" autoCapitalize="off" /></label></div>}
+      {known && o.wish && <div className="wrap findacts">{o.url && <a className="btn soft" href={o.url} target="_blank" rel="noopener noreferrer">Bei {siteOf(o.url)} öffnen <ArrowUpRight size={18} /></a>}<button className="btn soft" onClick={() => save(true)}><Check size={18} /> Gekauft</button></div>}
+      {cutting ? <Cropper src={o.img} onDone={(img) => { if (img) set({ img }); setCutting(false); }} /> : <>
+        <label className="photo">{o.img ? <img src={o.img} alt="Foto des Teils" /> : <><Camera size={28} /><span>{busy ? 'Lädt …' : o.wish ? 'Screenshot oder Foto auswählen' : 'Foto aufnehmen oder auswählen'}</span></>}
+          <input id="photo" type="file" accept="image/*" onChange={(e) => file(e.target.files?.[0])} /></label>
+        {o.img.startsWith('data:') && <button className="btn soft cropbtn" onClick={() => setCutting(true)}><Crop size={18} /> Zuschneiden</button>}
+      </>}
       <h3>Kategorie</h3>
       <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={o.c === c.id} onClick={() => set({ c: c.id })}>{c.name}</Chip>)}</div>
       <div className="fields">
         <label>Name<input id="o-name" value={o.name} onChange={(e) => set({ name: e.target.value })} placeholder="Schwarze Baggy" /></label>
         <label>Marke<input id="o-brand" value={o.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Southpole" /></label>
         <label>Größe<input id="o-size" value={o.size} onChange={(e) => set({ size: e.target.value })} placeholder="W32" /></label>
-        <label>Bezahlt in €<input id="o-price" type="number" inputMode="decimal" min={0} value={o.price || ''} onChange={(e) => set({ price: Math.max(0, +e.target.value || 0) })} placeholder="15" /></label>
+        <label>{o.wish ? 'Preis in €' : 'Bezahlt in €'}<input id="o-price" type="number" inputMode="decimal" min={0} value={o.price || ''} onChange={(e) => set({ price: Math.max(0, +e.target.value || 0) })} placeholder="15" /></label>
       </div>
       <h3>Farbe</h3>
       <div className="wrap">{Object.entries(COLORS).map(([id, [n, hex]]) => <Chip key={id} on={o.color === id} onClick={() => set({ color: o.color === id ? '' : id })}><i className="dot" style={{ background: hex }} />{n}</Chip>)}</div>
     </Sheet>
+  );
+}
+type Rect = { x: number; y: number; w: number; h: number };
+/** Rahmen aufziehen, damit vom Screenshot nur das Teil bleibt */
+function Cropper({ src, onDone }: { src: string; onDone: (img: string | null) => void }) {
+  const [r, setR] = useState<Rect | null>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
+  const at = (e: PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(), c = (n: number) => Math.min(1, Math.max(0, n)); return { x: c((e.clientX - b.left) / b.width), y: c((e.clientY - b.top) / b.height) }; };
+  const ok = !!r && r.w > 0.05 && r.h > 0.05;
+  const apply = async () => { try { onDone(await crop(src, r!)); } catch { toast('Zuschneiden hat nicht geklappt.'); onDone(null); } };
+  return (
+    <div className="cropper">
+      <p className="meta">Zieh einen Rahmen um das Teil.</p>
+      <div className="cropbox" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = at(e); setR(null); }}
+        onPointerMove={(e) => { const a = from.current; if (!a) return; const b = at(e); setR({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }); }}
+        onPointerUp={() => { from.current = null; }} onPointerCancel={() => { from.current = null; }}>
+        <img src={src} alt="Bild zum Zuschneiden" draggable={false} onLoad={(e) => e.currentTarget.closest('.cropper')?.scrollIntoView({ block: 'start' })} />
+        {r && <i style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }} />}
+      </div>
+      <div className="wrap mid"><button className="btn soft" onClick={() => onDone(null)}>Abbrechen</button><button className="btn" disabled={!ok} onClick={apply}>Übernehmen</button></div>
+    </div>
   );
 }

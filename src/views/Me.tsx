@@ -35,7 +35,7 @@ export function Me() {
       <input id="budget" type="range" min={15} max={140} step={5} value={p.budget} onChange={(e) => setProfile({ budget: +e.target.value })} />
 
       <h2>Handy und Desktop abgleichen</h2>
-      <p className="meta">Größen, Schrank, Fits und Gemerktes liegen nur in diesem Browser. Zum Umziehen hier sichern und auf dem anderen Gerät laden. Laden ersetzt, was dort steht.</p>
+      <p className="meta">Größen, Geschmack, Schrank, Funde, Fits und Gemerktes liegen nur in diesem Browser. Zum Umziehen hier sichern und auf dem anderen Gerät laden. Laden ersetzt, was dort steht.</p>
       <div className="wrap"><button className="btn soft" onClick={exportState}>Sicherung speichern</button>
         <label className="btn soft">Sicherung laden<input id="restore" className="hide" type="file" accept="application/json,.json" onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = '';
