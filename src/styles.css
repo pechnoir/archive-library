@@ -128,6 +128,8 @@ input[type='search']::-webkit-search-cancel-button { display: none; }
 .status { font-size: 15px; color: var(--dim); }
 .status.yes { color: var(--ink); }
 .status.no { color: var(--hot-ink); }
+.mega-note { font-size: 15px; padding: 12px 15px; border-radius: 16px; background: var(--deep); box-shadow: inset 0 0 0 1px var(--hot); }
+.meta.mega { max-width: 68ch; margin: -4px 0 14px; }
 .acts { display: flex; gap: 8px; }
 .acts .btn { flex: 1; padding-inline: 10px; }
 details { border-top: 1px solid var(--line); padding-top: 12px; }

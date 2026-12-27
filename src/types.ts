@@ -11,6 +11,10 @@ export interface Item {
   z: string[]; x?: string[];
   /** Kleidungsmaße je Größe in cm, siehe scripts/measure.mjs */
   m?: Record<string, number[]>;
+  /** Weit über normalem Baggy: m = Maße belegen es, n = Shop nennt es so (scripts/mega.mjs) */
+  v?: 'm' | 'n';
+  /** Muster und Materialien, auffälligstes zuerst */
+  a?: string[];
   /** Stile, Farben, Bilder, online seit */
   y: string[]; f: string[]; i: string[]; n: string;
 }

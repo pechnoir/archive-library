@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Heart, X } from 'lucide-react';
-import { brandOf, eur, fits, img, shopOf } from './catalog';
+import { brandOf, eur, fits, img, legs, shopOf } from './catalog';
 import { toggleFav, useStore } from './store';
 import type { Item, Own } from './types';
 import { SIDE, STAMP } from './tribal';
@@ -23,6 +23,7 @@ export function Price({ item, ref: base }: { item: Item; ref?: number }) {
   const cut = base ? Math.round((1 - item.p / base) * 100) : 0;
   return <span className="price">{eur(item.p)}{item.w && !base && <s>{eur(item.w)}</s>}{cut > 0 && <em>{cut} % günstiger</em>}</span>;
 }
+const megaTag = (i: Item) => { const l = i.v === 'm' ? legs(i) : null; return l && l.hem >= 60 ? `Saum ${l.hem} cm` : 'Mega Baggy'; };
 export function Card({ item, base, gone }: { item: Item; base?: number; gone?: boolean }) {
   const profile = useStore((s) => s.profile);
   const fit = fits(item, profile);
@@ -33,7 +34,7 @@ export function Card({ item, base, gone }: { item: Item; base?: number; gone?: b
         {broken ? <span className="noimg">Bild nicht verfügbar</span>
           : <img src={img(item.i[0], 480)} srcSet={`${img(item.i[0], 320)} 320w, ${img(item.i[0], 640)} 640w`} sizes="(max-width:700px) 46vw, 260px" alt={item.t} loading="lazy" decoding="async" onError={() => setBroken(true)} />}
         <HeartBtn item={item} />
-        {gone ? <span className="tag">Nicht mehr gelistet</span> : fit === true && !item.z.includes('OS') ? <span className="tag ok">Deine Größe</span> : shopOf(item).used ? <span className="tag">Einzelstück</span> : null}
+        {gone ? <span className="tag">Nicht mehr gelistet</span> : fit === true && !item.z.includes('OS') ? <span className="tag ok">Deine Größe</span>   : item.v ? <span className="tag">{megaTag(item)}</span> : shopOf(item).used ? <span className="tag">Einzelstück</span> : null}
       </div>
       <span className="brand">{brandOf(item)}</span>
       <span className="name">{item.t}</span>

@@ -1,5 +1,6 @@
 // Shop-Register. Neuer Shopify-Shop = eine Zeile. `gender` = Standard, falls das Produkt nichts verrät.
 // zone: eu = kein Zoll · import = Zoll/Einfuhr möglich
+// collections = nur diese lesen (deep = Seiten je Kollektion) · more = zusätzlich lesen · men = Herren-Kollektion, legt das Geschlecht fest
 const s = (id, name, host, city, zone, gender, styles, extra = {}) => ({ id, name, host, city, zone, gender, styles, ...extra });
 
 export const SHOPS = [
@@ -27,12 +28,17 @@ export const SHOPS = [
   s('cleptomanicx', 'Cleptomanicx', 'www.cleptomanicx.com', 'Hamburg', 'eu', 'u', [], { pages: 3 }),
   s('dailypaper', 'Daily Paper', 'www.dailypaperclothing.com', 'Amsterdam', 'eu', 'u', [], { pages: 2 }),
   s('badinka', 'Badinka', 'www.badinka.com', 'Sofia', 'eu', 'w', ['rave'], { pages: 4, cap: 80 }),
+  s('homeboy', 'Homeboy', 'homeboy.eu', 'Heusenstamm', 'eu', 'u', ['baggy'], { cap: 170 }),
+  s('titus', 'Titus', 'www.titus.de', 'Münster', 'eu', 'm', ['baggy'], { collections: ['baggy-jeans-herren'], cap: 130, multi: true }),
+  s('stoked', 'Stoked Boardshop', 'www.stokedboardshop.com', 'Halle (Belgien)', 'eu', 'u', ['baggy'], { collections: ['baggy-jeans'], cap: 70, multi: true }),
   // China & Asien
-  s('aelfric', 'Aelfric Eden', 'www.aelfriceden.com', 'Shenzhen', 'import', 'u', ['china', 'y2k'], { pages: 5, cap: 260 }),
+  s('coppingzone', 'Copping Zone', 'coppingzone.com', 'Lido di Ostia', 'import', 'm', ['china'], { collections: ['denim', 'bottoms', 'cargo-pants', 'streetwear-basics', 'argue-culture', 'evil-knight', 'antidote', 'face2face', 'blind-no-plan', 'down-jackets'], deep: 3, cap: 420, multi: true }),
+  s('supermade', 'Supermade', 'thesupermade.com', 'New York', 'import', 'm', ['china', 'y2k'], { pages: 5, more: ['baggy-skater-jeans', 'baggy-skater-pants', '90s-pants-baggy'], cap: 280 }),
+  s('aelfric', 'Aelfric Eden', 'www.aelfriceden.com', 'Shenzhen', 'import', 'u', ['china', 'y2k'], { pages: 5, more: ['super-baggy', 'mens-baggy'], cap: 280 }),
   s('personsoul', 'Personsoul', 'personsoul.com', 'Hongkong', 'import', 'u', ['china', 'opium'], { pages: 3, cap: 200 }),
-  s('inflation', 'Inflation', 'inflationwear.com', 'Guangzhou', 'import', 'u', ['china', 'baggy'], { pages: 3, cap: 200 }),
-  s('chinasquad', 'ChinaSquad', 'chinasquad.com', 'China / New York', 'import', 'u', ['china'], { pages: 4, cap: 260, multi: true }),
-  s('glitchcupids', 'Glitch Cupids', 'glitchcupids.com', 'London', 'import', 'u', ['china', 'y2k'], { pages: 4, cap: 220, multi: true }),
+  s('inflation', 'Inflation', 'inflationwear.com', 'Guangzhou', 'import', 'u', ['china', 'baggy'], { pages: 4, more: ['super-baggy-bottoms'], cap: 280 }),
+  s('chinasquad', 'ChinaSquad', 'chinasquad.com', 'China / New York', 'import', 'u', ['china'], { pages: 4, men: 'all-clothing-for-men', cap: 380, multi: true }),
+  s('glitchcupids', 'Glitch Cupids', 'glitchcupids.com', 'London', 'import', 'u', ['china', 'y2k'], { pages: 4, men: 'men-masc', cap: 240, multi: true }),
   s('roaringwild', 'Roaringwild', 'roaringwild.com', 'Shenzhen', 'import', 'u', ['china'], { pages: 3 }),
   s('misssixty', 'Miss Sixty', 'misssixty.com', 'Hongkong', 'import', 'w', ['y2k'], { pages: 6 }),
   // UK
@@ -56,7 +62,7 @@ export const SHOPS = [
   s('santacruz', 'Santa Cruz', 'www.santacruzskateboards.eu', 'Großbritannien', 'import', 'u', ['grunge'], { pages: 3, cap: 100 }),
   s('blvck', 'Blvck', 'blvck.com', 'Portlaoise', 'eu', 'u', ['opium'], { pages: 2, cap: 100 }),
   // USA
-  s('mnml', 'mnml', 'mnml.la', 'Columbus', 'import', 'm', ['baggy'], { pages: 3, cap: 180 }),
+  s('mnml', 'mnml', 'mnml.la', 'Columbus', 'import', 'm', ['baggy'], { pages: 7, cap: 260 }),
   s('hyperdenim', 'Hyper Denim', 'hyperdenim.com', 'Torrance', 'import', 'm', ['baggy'], { pages: 2 }),
   s('edhardy', 'Ed Hardy', 'edhardyoriginals.com', 'Teterboro', 'import', 'u', ['y2k'], { pages: 2 }),
   s('vondutch', 'Von Dutch', 'vondutch.com', 'Los Angeles', 'import', 'u', ['y2k']),

@@ -59,6 +59,37 @@ export const styleTags = (text, base, tags = []) => {
   return [...out];
 };
 
+// Muster und Materialien, auffälligste zuerst. Steuert Ähnlichkeit und Gebraucht-Suche.
+const PATTERNS = [
+  ['camo', /\b(camo\w*|tarn\w*|realtree)\b/i], ['plaid', /\b(plaids?|tartan|check(s|ed|ered)?(?! (out|in|size))|gingham|karo|kariert\w*|buffalo check|flannel)\b/i],
+  ['leopard', /\b(leopard|cheetah|leo|jaguar)\b/i], ['zebra', /\bzebra\b/i], ['snake', /\b(snake(skin)?|python|croc\w*)\b/i], ['cow', /\bcow\b/i],
+  ['pinstripe', /\bpin.?strip\w*/i], ['stripe', /\b(strip(e|es|ed|ey|y)|gestreift\w*|streifen)\b/i], ['argyle', /\bargyle\b/i], ['polka', /\b(polka|dots?|dotted)\b/i],
+  ['flame', /\b(flam(e|es|ed|ing)|fire|flammen)\b/i], ['tribal', /\btribal\b/i], ['skull', /\b(skulls?|skeleton|bones?|totenkopf)\b/i], ['star', /\b(stars?|starry|stern\w*)\b(?! wars)/i],
+  ['cross', /\b(cross(es)?|kreuz)\b(?![- ]?(body|back|strap|over|waist))/i], ['wings', /\b(wings?|angel)\b/i], ['dragon', /\bdragons?\b/i], ['spider', /\b(spider\w*|cobweb)\b/i], ['butterfly', /\bbutterfl\w+/i], ['heart', /\bhearts?\b/i], ['floral', /\b(floral|flowers?|roses?)\b(?! gold)/i],
+  ['tiedye', /\b(tie.?dye\w*|batik)\b/i], ['patchwork', /\bpatch.?work\w*/i], ['graffiti', /\bgraffiti\b/i],
+  ['rhinestone', /\b(rhinestones?|strass|crystals?|diamante|bling)\b/i], ['embroidered', /\b(embroider\w+|bestickt\w*)\b/i], ['studded', /\b(stud(s|ded)?|nieten|spiked?)\b/i], ['ripped', /\b(ripped|distressed|destroyed|shredded)\b/i],
+  ['leather', /\b(leather|pu|leder|suede)\b/i], ['corduroy', /\b(cord|corduroy|cords)\b(?! ?lock)/i], ['velour', /\b(velou?r|velvet)\b/i], ['fur', /\b(fur|fluffy|sherpa|mohair)\b/i], ['mesh', /\b(mesh|fishnet)\b/i], ['lace', /\blace\b(?![- ]?up)/i], ['waxed', /\b(wax(ed)?|coated)\b/i], ['nylon', /\bnylon\b/i],
+];
+const LOUD = 24; // so viele davon (von vorn) sind echte Muster und Motive
+/** Muster eines Teils: erst der Titel, sonst Tags und Farbname, zuletzt der Anfang der Beschreibung */
+export function patternTags(title, tags = [], text = '') {
+  const find = (t, list = PATTERNS) => list.filter(([, re]) => re.test(t)).map(([p]) => p);
+  let out = find(title);
+  const loud = new Set(PATTERNS.slice(0, LOUD).map(([p]) => p));
+  if (!out.some((p) => loud.has(p))) {
+    const t = tags.filter((x) => x.length < 30);
+    // Mehr als zwei Motive in den Tags heißt: Suchmaschinen-Tags, kein Hinweis aufs Teil
+    const more = find(t.join(' | '), PATTERNS.slice(0, 13));
+    if (more.length && more.length <= 2) out = [...more, ...out];
+    else if (!more.length) {
+      const d = String(text).match(/\b(camo\w*|plaid|leopard|zebra|stripe[ds]?|pinstripe|tribal|flame)\b[- ](all.?over |allover )?(print|pattern|denim|fabric|motif|graphic|design)/i);
+      if (d) out = [...find(d[1], PATTERNS.slice(0, 13)), ...out];
+    }
+  }
+  if (out.includes('pinstripe')) out = out.filter((p) => p !== 'stripe');
+  return [...new Set(out)].slice(0, 3);
+}
+
 const COLORS = [
   ['black', /black|schwarz|noir|onyx|charcoal|jet\b/i], ['grey', /gr[ea]y|grau|silver|silber|ash\b|stone|anthra|slate/i],
   ['white', /white|weiß|weiss|cream|ivory|ecru|bone|off.?white|oatmeal/i], ['blue', /blue|blau|navy|indigo|denim|cobalt|teal|acid wash/i],

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, Layers, Shirt } from 'lucide-react';
-import { alternatives, brandOf, byId, bySize, catName, catalog, eur, fits, hasSizes, img, linkOf, live, matching, mySizes, secondHand, shopOf, sizeLabel, styleName, type Live } from '../catalog';
+import { alternatives, brandOf, byId, bySize, catName, PATTERNS, catalog, eur, fits, hasSizes, img, legs, linkOf, live, matching, mySizes, secondHand, shopOf, sizeLabel, styleName, wordsFor, type Live } from '../catalog';
 import { bestImage } from '../cutout';
 import { getState, toast, update, useStore } from '../store';
 import { Empty, HeartBtn, Price, Row, Tribal, go } from '../ui';
@@ -34,6 +34,8 @@ export function Product({ id }: { id: string }) {
   const pics = L?.images.length ? L.images.slice(0, 10).map((u) => `${u}${u.includes('?') ? '&' : '?'}width=1000`) : item.i.map((p) => img(p, 1000));
   const soldOut = now === 'gone' || (L && !L.available);
   const owned = closet.some((c) => c.id === 'own~' + item.id);
+  const q = wordsFor(item);
+  const leg = item.v ? legs(item) : null;
   const over = item.p > profile.budget;
   const addOwn = async () => {
     const at = await bestImage(item.i.map((p) => img(p, 640)), item.c).catch(() => 0);
@@ -51,6 +53,7 @@ export function Product({ id }: { id: string }) {
         <p className="meta">{shop.name}, {shop.city}. Preis vom {new Date(shop.updated ?? catalog.updated).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}.
           {shop.zone === 'import' && ' Versand von außerhalb der EU möglich: Dann kommen 19 % Einfuhrumsatzsteuer und meist 3 € Zoll dazu, falls der Shop das nicht schon einrechnet.'}</p>
 
+        {item.v && <p className="mega-note"><strong>Mega Baggy.</strong> {item.v === 'm' ? (leg ? `In Größe ${sizeLabel(leg.size)} ${[leg.hem && `${leg.hem} cm Saum`, leg.thigh && `${leg.thigh} cm Oberschenkel`].filter(Boolean).join(' und ')} rundherum. Normale Baggys haben 56 bis 64 cm Saum.` : 'Der Shop gibt eine extrem weite Beinöffnung an.') : 'So nennt es der Shop. Genaue Beinmaße stehen nicht dabei.'}</p>}
         {sizes.length > 0 && <div className="sizes" role="list" aria-label="Größen">{sizes.map(({ z, ok }) => <span role="listitem" key={z} className={`${ok ? '' : 'out'} ${mine.includes(z) ? 'mine' : ''}`} aria-label={`${sizeLabel(z)} ${ok ? 'verfügbar' : 'ausverkauft'}`}>{sizeLabel(z)}</span>)}</div>}
         <p className={`status ${soldOut || state === false ? 'no' : state ? 'yes' : ''}`}>
           {now === null ? 'Frage den Shop nach dem aktuellen Stand …'
@@ -71,7 +74,7 @@ export function Product({ id }: { id: string }) {
           update((s) => ({ fits: s.fits.map((f) => (f.id === target ? { ...f, updated: Date.now(), pieces: [...f.pieces, piece] } : f)) }));
           go(`/fit/${target}`);
         }} />}
-        <div className="wrap">{item.y.map((y) => <button key={y} className="chip" onClick={() => openLibrary({ style: y, cat: item.c })}>{styleName(y)}</button>)}<button className="chip" onClick={() => openLibrary({ cat: item.c })}>{catName(item.c)}</button></div>
+        <div className="wrap">{item.v && <button className="chip" onClick={() => openLibrary({ mega: true })}>Mega Baggy</button>}{(item.a ?? []).map((a) => <button key={a} className="chip" onClick={() => openLibrary({ patterns: [a], cat: item.c })}>{PATTERNS[a][2]}</button>)}{item.y.map((y) => <button key={y} className="chip" onClick={() => openLibrary({ style: y, cat: item.c })}>{styleName(y)}</button>)}<button className="chip" onClick={() => openLibrary({ cat: item.c })}>{catName(item.c)}</button></div>
         {L?.text && <details><summary>Beschreibung vom Shop</summary><p className="desc">{L.text.slice(0, 1800)}</p></details>}
       </div></div>
 
@@ -85,7 +88,8 @@ export function Product({ id }: { id: string }) {
         <h2>{over ? 'Über deinem Budget? Das hier geht auch' : 'Ähnlich, aber günstiger'}</h2>
         {alts.length ? <Row items={alts} base={item.p} /> : <p className="meta">In der Bibliothek gibt es gerade nichts Ähnliches, das weniger kostet.</p>}
         <h3>Gebraucht suchen, bis {eur(Math.max(5, Math.floor(item.p * 0.8)))}</h3>
-        <div className="wrap">{secondHand(item).map((s) => <a key={s.name} className="chip" href={s.url} target="_blank" rel="noopener noreferrer">{s.name} <ArrowUpRight size={14} /></a>)}</div>
+        <p className="meta">Gesucht wird nach „{q.en}“{q.de !== q.en && <>, auf Kleinanzeigen und Sellpy nach „{q.de}“</>}.</p>
+        <div className="wrap">{secondHand(item, q).map((s) => <a key={s.name} className="chip" href={s.url} target="_blank" rel="noopener noreferrer">{s.name} <ArrowUpRight size={14} /></a>)}</div>
       </section>
       <section className="alts">
         <div className="head"><h2>Passt dazu</h2><button className="btn soft" onClick={() => {

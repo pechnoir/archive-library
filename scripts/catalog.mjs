@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SHOPS } from './shops.mjs';
 import { measures } from './measure.mjs';
-import { blocked, categorize, colorTags, genderOf, normSize, sizeFromTitle, styleTags } from './normalize.mjs';
+import { mega } from './mega.mjs';
+import { blocked, categorize, colorTags, genderOf, normSize, patternTags, sizeFromTitle, styleTags } from './normalize.mjs';
 
 const OUT = new URL('../public/data/catalog.json', import.meta.url);
 const MAX_EUR = 140;
@@ -41,15 +42,16 @@ async function rates() {
     const tgz = execFileSync('ls', [dir]).toString().trim();
     const json = execFileSync('tar', ['-xzOf', join(dir, tgz), 'package/v1/currencies/eur.json'], { maxBuffer: 1e7 }).toString();
     const { eur, date } = JSON.parse(json);
-    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp, AUD: 1 / eur.aud };
+    return { date, EUR: 1, USD: 1 / eur.usd, GBP: 1 / eur.gbp, AUD: 1 / eur.aud, CAD: 1 / eur.cad };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
-/** Deutschland-Preise nur nutzen, wenn der Shop die aktive Währung auch bestätigt. */
+/** Deutschland-Preise nur nutzen, wenn der Shop die aktive Währung auch bestätigt.
+ *  Ohne ?country=DE nennt manche Startseite die Währung des Servers (USD), obwohl /products.json schon Euro liefert. */
 async function market(shop) {
   const base = `https://${shop.host}`;
   try {
-    const { text, path } = await get(`${base}/`, true, true);
+    const { text, path } = await get(`${base}/?country=DE`, true, true);
     const m = text.match(/Shopify\.currency = \{"active":"(\w+)"/);
     // Leitet der Shop auf einen Länderpfad wie /en-us um, gilt dessen Währung nicht für /products.json.
     if (m && path === '/') return { currency: m[1], localized: true };
@@ -57,7 +59,7 @@ async function market(shop) {
   return { currency: JSON.parse(await get(`${base}/meta.json`)).currency, localized: false };
 }
 
-function convert(shop, p, fx, currency) {
+function convert(shop, p, fx, currency, men) {
   const type = p.product_type ?? '';
   if (blocked(p.title, type) || !p.images.length) return null;
   const hit = categorize(p.title, type) ?? categorize(p.tags.filter((t) => t.length < 30).join(' '), '');
@@ -71,7 +73,8 @@ function convert(shop, p, fx, currency) {
   if (!(price >= 3 && price <= MAX_EUR)) return null;
   const was = cheapest.compare_at_price ? eur(cheapest.compare_at_price) : 0;
 
-  const gender = genderOf(p, shop.gender);
+  // Führt der Shop eine Herren-Kollektion, sagt sie mehr als fehlende Tags
+  const gender = men?.size ? (men.has(p.handle) ? (genderOf(p, 'm') === 'w' ? 'u' : genderOf(p, 'm')) : genderOf(p, 'w')) : genderOf(p, shop.gender);
   const sizeIdx = p.options.findIndex((o) => /size|größe|groesse|taille|waist|尺寸/i.test(o.name));
   const sizes = (vs) => new Set(vs.flatMap((v) => (sizeIdx >= 0 ? normSize(v[`option${sizeIdx + 1}`], cat, shop.shoes, gender) : [])));
   let inStock = [...sizes(live)];
@@ -85,14 +88,17 @@ function convert(shop, p, fx, currency) {
   const text = `${p.title} ${type}`;
   const m = shop.body && cat === 'pants' ? undefined : measures(p.body_html, cat); // body = Tabelle nennt Körpermaße
   const styles = styleTags(text, shop.styles, p.tags);
+  const v = cat === 'pants' ? mega(p.title, sub, p.body_html, m) : undefined;
+  if (v && !styles.includes('baggy')) styles.push('baggy');
+  const a = patternTags(`${p.title} ${colorOpt?.values.length === 1 ? colorOpt.values[0] : ''}`, p.tags, (p.body_html ?? '').replace(/<[^>]+>/g, ' '));
   return {
     id: `${shop.id}~${p.handle}`, s: shop.id, t: title.length > 90 ? title.slice(0, 88) + '…' : title,
     ...(shop.multi && p.vendor && p.vendor.toLowerCase() !== shop.name.toLowerCase() && !/thrifted|rokit|messina|dolls kill/i.test(p.vendor) && { b: p.vendor }),
     c: cat, k: sub, g: gender, p: price, ...(was > price * 1.03 && { w: was }),
-    z: inStock, ...(gone.length && { x: gone }), ...(m && { m }), y: styles, f: colorTags(colorText),
+    z: inStock, ...(gone.length && { x: gone }), ...(m && { m }), ...(v && { v }), ...(a.length && { a }), y: styles, f: colorTags(colorText),
     i: p.images.slice(0, 5).map((i) => i.src.replace(CDN, '').replace(/\?.*$/, '')),
     n: (p.published_at ?? p.created_at ?? '').slice(0, 10),
-    _score: styleTags(text, []).length * 2 + (sub === 'jeans' || sub === 'cargo' ? 2 : 0) + (/baggy|wide|flare|y2k|archive|opium/i.test(text) ? 3 : 0) + (price < 60 ? 1 : 0),
+    _score: styleTags(text, []).length * 2 + (sub === 'jeans' || sub === 'cargo' ? 2 : 0) + (/baggy|wide|flare|y2k|archive|opium/i.test(text) ? 3 : 0) + (price < 60 ? 1 : 0) + (v ? 8 : 0) + (men?.has(p.handle) ? 8 : 0),
   };
 }
 
@@ -107,8 +113,10 @@ function pick(items, cap) {
     seen.set(key, n + 1);
     (pools[it.c] ??= []).push(it);
   }
+  // Mega-Baggy zuerst, bis zu 40 % des Platzes: Davon gibt es insgesamt am wenigsten
   const out = [];
-  const used = Object.fromEntries(Object.keys(pools).map((c) => [c, 0]));
+  if (pools.pants) for (const it of [...pools.pants]) if (it.v && out.length < cap * 0.4) { out.push(it); pools.pants.splice(pools.pants.indexOf(it), 1); }
+  const used = Object.fromEntries(Object.keys(pools).map((c) => [c, c === 'pants' ? out.length : 0]));
   while (out.length < cap) {
     const next = Object.keys(pools).filter((c) => pools[c].length).sort((a, b) => used[a] / WEIGHT[a] - used[b] / WEIGHT[b])[0];
     if (!next) break;
@@ -122,22 +130,26 @@ async function crawl(shop, fx) {
   const { currency, localized } = await market(shop);
   if (!fx[currency]) throw new Error(`Währung ${currency} unbekannt`);
   const raw = new Map();
-  const paths = shop.collections?.map((c) => `/collections/${c}`) ?? [''];
-  for (const path of paths) {
-    for (let page = 1; page <= (shop.collections ? 1 : shop.pages ?? 2); page++) {
+  const read = async (path, pages, strict) => {
+    const seen = [];
+    for (let page = 1; page <= pages; page++) {
       let list;
       try {
         list = JSON.parse(await get(`https://${shop.host}${path}/products.json?limit=250&page=${page}${localized ? '&country=DE' : ''}`, localized)).products;
       } catch (e) {
-        if (shop.collections || page > 1) break; // fehlende Kollektion / Ende
+        if (!strict || page > 1) break; // fehlende Kollektion / Ende
         throw e;
       }
-      for (const p of list) raw.set(p.handle, p);
+      for (const p of list) { raw.set(p.handle, p); seen.push(p.handle); }
       if (list.length < 250) break;
       await sleep(350);
     }
-  }
-  const items = [...raw.values()].map((p) => convert(shop, p, fx, currency)).filter(Boolean);
+    return seen;
+  };
+  if (!shop.collections) await read('', shop.pages ?? 2, true);
+  for (const c of [...(shop.collections ?? []), ...(shop.more ?? [])]) await read(`/collections/${c}`, shop.collections ? shop.deep ?? 1 : 1);
+  const men = shop.men && new Set(await read(`/collections/${shop.men}`, 3));
+  const items = [...raw.values()].map((p) => convert(shop, p, fx, currency, men)).filter(Boolean);
   return { items: pick(items, shop.cap ?? 130), raw: raw.size, currency, localized };
 }
 

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react';
-import { CATS, COLORS, NO_FILTER, STYLES, catalog, hasSizes, img, search, styleName, type Filters, type Sort } from '../catalog';
+import { CATS, COLORS, NO_FILTER, PATTERNS, STYLES, catalog, hasSizes, img, search, styleName, type Filters, type Sort } from '../catalog';
 import { getState, useStore } from '../store';
 import { Chip, Empty, Grid, Sheet, Tribal, go } from '../ui';
 import { byTaste } from '../taste';
@@ -10,7 +10,7 @@ import type { Item } from '../types';
 let apply: ((f: Partial<Filters>) => void) | null = null;
 export function openLibrary(f: Partial<Filters>) { apply?.(f); go('/'); scrollTo(0, 0); }
 
-const SORTS: [Sort, string][] = [['mix', 'Gemischt'], ['rel', 'Relevanz'], ['new', 'Neueste'], ['cheap', 'Günstigste'], ['sale', 'Größter Rabatt'], ['exp', 'Teuerste']];
+const SORTS: [Sort, string][] = [['mix', 'Gemischt'], ['rel', 'Relevanz'], ['new', 'Neueste'], ['cheap', 'Günstigste'], ['sale', 'Größter Rabatt'], ['exp', 'Teuerste'], ['wide', 'Weiteste Hose']];
 
 export function Library({ active }: { active: boolean }) {
   const profile = useStore((s) => s.profile);
@@ -23,20 +23,27 @@ export function Library({ active }: { active: boolean }) {
   const items = useMemo(() => search(q, profile, (l) => byTaste(l, getState())), [q, profile, taste]);
   const covers = useMemo(() => {
     const used = new Set<string>();
-    return STYLES.map((s) => {
+    const wide = search({ ...NO_FILTER, mega: true, sort: 'mix' }, getState().profile);
+    const big = wide.find((i) => i.v === 'm' && i.k === 'jeans') ?? wide[0];
+    if (big) used.add(big.s);
+    const lanes = STYLES.map((s) => {
       const want = s.id === 'baggy' || s.id === 'china' || s.id === 'grunge' ? 'jeans' : s.id === 'utility' ? 'cargo' : s.id === 'opium' || s.id === 'cyber' || s.id === 'sport' || s.id === 'vintage' ? 'jackets' : '';
       const list = search({ ...NO_FILTER, style: s.id }, { ...getState().profile });
       const ok = (i: Item) => !used.has(i.s) && i.c !== 'acc' && (!want || i.k === want);
-      const hit = (s.id === 'baggy' ? list.find((i) => ok(i) && /super|ultra|balloon|colossus|wide.?leg|giant/i.test(i.t)) : null) ?? list.find(ok) ?? list[0];
+      const hit = (s.id === 'baggy' ? list.find((i) => ok(i) && !i.v && /baggy|wide|loose/i.test(i.t)) : null) ?? list.find(ok) ?? list[0];
       if (hit) used.add(hit.s);
       return [s, hit] as [typeof s, Item | undefined];
     });
+    return { big, lanes };
   }, [profile.gender]);
   const cat = CATS.find((c) => c.id === f.cat);
-  const extra = [f.eu, f.used, f.sale, f.shops.length, f.colors.length, !['mix', 'rel'].includes(f.sort), f.max && ![30, 50, 80].includes(f.max)].filter(Boolean).length;
+  const extra = [f.eu, f.used, f.sale, f.shops.length, f.colors.length, f.patterns.length, !['mix', 'rel'].includes(f.sort), f.max && ![30, 50, 80].includes(f.max)].filter(Boolean).length;
+  const patterns = useMemo(() => { const n = new Map<string, number>(); for (const i of catalog.items) for (const a of i.a ?? []) n.set(a, (n.get(a) ?? 0) + 1); return Object.keys(PATTERNS).filter((a) => (n.get(a) ?? 0) >= 15); }, []);
   const dirty = JSON.stringify(f) !== JSON.stringify(NO_FILTER);
   const measured = Object.values(profile.body ?? {}).some(Boolean);
-  const plain = !f.q && !f.style && !f.cat;
+  const plain = !f.q && !f.style && !f.cat && !f.mega;
+  const toggleMega = () => set(f.mega ? { mega: false, sort: f.sort === 'wide' ? 'mix' : f.sort } : { mega: true, cat: '', sub: '', style: '' });
+  const proven = useMemo(() => (f.mega ? items.filter((i) => i.v === 'm').length : 0), [items, f.mega]);
 
   useEffect(() => { document.title = active ? 'Archive Library' : document.title; }, [active]);
   return (
@@ -49,7 +56,8 @@ export function Library({ active }: { active: boolean }) {
       </div>
 
       {plain && <div className="lanes">
-        {covers.map(([s, i]) => (
+        {covers.big && <button className="lane" onClick={toggleMega}><img src={img(covers.big.i[0], 520)} alt="" /><strong>Mega Baggy</strong></button>}
+        {covers.lanes.map(([s, i]) => (
           <button key={s.id} className="lane" onClick={() => { set({ style: s.id }); }}>
             {i && <img src={img(i.i[0], 520)} alt="" />}
             <strong>{s.name}</strong>
@@ -67,6 +75,8 @@ export function Library({ active }: { active: boolean }) {
         {!!cat?.subs.length && <div className="scroller sub">{cat.subs.map(([id, name]) => <Chip key={id} on={f.sub === id} onClick={() => set({ sub: f.sub === id ? '' : id })}>{name}</Chip>)}</div>}
         <div className="scroller tools">
           <button className="chip" onClick={() => setSheet(true)}><SlidersHorizontal size={15} /> Filter{extra > 0 && <b>{extra}</b>}</button>
+          <Chip on={f.mega} onClick={toggleMega}>Mega Baggy</Chip>
+          {f.mega && <Chip on={f.sort === 'wide'} onClick={() => set({ sort: f.sort === 'wide' ? 'mix' : 'wide' })}>Weiteste zuerst</Chip>}
           <Chip on={f.sort === 'rel'} onClick={() => set({ sort: f.sort === 'rel' ? 'mix' : 'rel' })}>Relevanz</Chip>
           <Chip on={f.mine} onClick={() => (hasSizes(profile) ? set({ mine: !f.mine }) : go('/ich'))}>{hasSizes(profile) ? 'In meiner Größe' : 'Größe eintragen'}</Chip>
           <Chip on={f.like} onClick={() => (measured ? set({ like: !f.like }) : go('/ich/masse'))}>Wie meine Lieblingsteile</Chip>
@@ -75,7 +85,8 @@ export function Library({ active }: { active: boolean }) {
         </div>
       </div>
 
-      <p className="count" aria-live="polite">{items.length.toLocaleString('de-DE')} Teile{f.shops.length ? '' : ` aus ${catalog.shops.length} Shops`}</p>
+      <p className="count" aria-live="polite">{items.length.toLocaleString('de-DE')} Teile{items.length > 1 && ` aus ${new Set(items.map((i) => i.s)).size} Shops`}</p>
+      {f.mega && !!items.length && <p className="meta mega">{proven} davon laut Maßtabelle: Saum ab 66 cm rundherum oder Oberschenkel ab 76 cm (normal baggy: 56 bis 64 cm Saum). Die übrigen heißen beim Shop so.</p>}
       {items.length ? <Grid items={items} />
         : <Empty title="Nichts gefunden"><p>Mit weniger Filtern oder einem englischen Suchwort findest du meistens mehr.</p><button className="btn" onClick={() => setF({ ...NO_FILTER, q: f.q })}>Filter entfernen</button></Empty>}
 
@@ -92,6 +103,8 @@ export function Library({ active }: { active: boolean }) {
         </div>
         <h3>Farbe</h3>
         <div className="wrap">{Object.entries(COLORS).map(([id, [n, hex]]) => <Chip key={id} on={f.colors.includes(id)} onClick={() => set({ colors: toggle(f.colors, id) })}><i className="dot" style={{ background: hex }} />{n}</Chip>)}</div>
+        <h3>Muster & Material</h3>
+        <div className="wrap">{patterns.map((id) => <Chip key={id} on={f.patterns.includes(id)} onClick={() => set({ patterns: toggle(f.patterns, id) })}>{PATTERNS[id][2]}</Chip>)}</div>
         <h3>Stil</h3>
         <div className="wrap">{STYLES.map((s) => <Chip key={s.id} on={f.style === s.id} onClick={() => set({ style: f.style === s.id ? '' : s.id })}>{s.name}</Chip>)}</div>
         <h3>Shop</h3>
