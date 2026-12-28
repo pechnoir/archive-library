@@ -30,6 +30,8 @@ export interface Profile {
 export interface Own { id: string; name: string; c: Cat; brand: string; size: string; color: string; price: number; img: string; added: number;
   /** Fund von Vinted & Co., noch nicht gekauft */
   wish?: boolean; url?: string;
+  /** Art nur geraten, noch nicht bestätigt */
+  open?: boolean;
   /** Freigestellt? auto = Hintergrund weg, no = Foto wie es ist, fehlt = noch nicht versucht */
   cut?: 'auto' | 'no'; ratio?: number;
   /** Originalfoto und Lage des Ausschnitts darin (Anteile x, y, Breite, Höhe) */
