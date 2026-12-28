@@ -23,7 +23,7 @@ const BOTTOM: Cat[] = ['pants', 'skirts'], UPPER: Cat[] = ['tops', 'hoodies'];
 const slot = (c: Cat) => (BOTTOM.includes(c) ? 'bottom' : UPPER.includes(c) ? 'upper' : c);
 const root = (s: string) => new Set((s.toLowerCase().match(/[a-zäöüß]{4,}/g) ?? []).filter((w) => !/^(black|white|grey|blue|brown|green|pink|purple|yellow|schwarz|with|vintage|hose|hosen|jacke|size)$/.test(w)).map((w) => w.replace(/s$/, '')));
 
-export interface Worth { with: Own[]; rest: number; twins: Own[]; fits: number; verdict: 'yes' | 'maybe' | 'no'; text: string }
+export interface Worth { with: Own[]; rest: number; twins: Own[]; fits: number; /** Wie eng die passenden Teile zusammenpassen, 0 bis 1 */ close: number; verdict: 'yes' | 'maybe' | 'no'; text: string }
 export function worth(t: Thing, closet: Own[]): Worth {
   const mine = closet.filter((o) => !o.wish && o.id !== t.id && o.id !== 'own~' + t.id);
   const others = mine.filter((o) => slot(o.c) !== slot(t.c));
@@ -41,5 +41,6 @@ export function worth(t: Thing, closet: Own[]): Worth {
     : twins.length >= 2 ? `Davon hast du schon ${twins.length} ähnliche.`
     : fits === 0 ? (slot(t.c) === 'bottom' ? 'Dir fehlt noch ein Oberteil dazu.' : slot(t.c) === 'upper' ? 'Dir fehlt noch eine Hose dazu.' : 'Dazu fehlen dir noch passende Basics.')
     : 'Geht, aber mit wenigen deiner Teile.';
-  return { with: good, rest: others.length, twins, fits, verdict, text };
+  const close = scored.length ? scored.reduce((s, [n]) => s + n, 0) / scored.length : 0;
+  return { close, with: good, rest: others.length, twins, fits, verdict, text };
 }

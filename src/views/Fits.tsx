@@ -165,17 +165,20 @@ export function FitEditor({ id }: { id: string }) {
         const art = new Path2D(SIDE), k = (H * 0.96) / 720;
         for (const side of [1, -1]) { cx.save(); cx.translate(side > 0 ? 20 * k : W - 20 * k, H * 0.02); cx.scale(k * side, k); cx.fill(art); cx.restore(); }
       }
+      let missed = false;
       for (const p of fit.pieces) {
         const srcs = srcsOf(p, getState().closet);
         if (!srcs.length) continue;
         const src = srcs[p.img >= 0 ? p.img : await bestImage(srcs, p.c)];
-        const el = await loadImage(p.cut ? (await cutout(src)).url : src);
+        const el = await loadImage(p.cut ? (await cutout(src)).url : src).catch((e) => { if (p.own && src.startsWith('https:')) return null; throw e; });
+        if (!el) { missed = true; continue; } // verlinkte Vinted-Bilder darf der Browser nicht weiterverarbeiten
         const w = (p.w / 100) * W, h = (w * el.naturalHeight) / el.naturalWidth;
         cx.save(); cx.translate((p.x / 100) * W, (p.y / 100) * H); cx.rotate((p.r * Math.PI) / 180); if (p.flip) cx.scale(-1, 1);
         cx.drawImage(el, -w / 2, -h / 2, w, h); cx.restore();
       }
       const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/png'));
       if (!blob) throw new Error();
+      if (missed) toast('Verlinkte Vinted-Bilder fehlen im Export. Lade dafür einen Screenshot des Teils hoch.');
       const file = new File([blob], `${fit.name}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer:coarse)').matches) await navigator.share({ files: [file] });
       else download(URL.createObjectURL(blob), file.name);

@@ -14,13 +14,15 @@ import { AgentLinks } from './Taobao';
 import { parseShare, safeUrl, siteOf } from '../../scripts/finds.mjs';
 
 export const blank = (): Own => ({ id: uid(), name: '', c: 'pants', brand: '', size: '', color: '', price: 0, img: '', added: Date.now() });
+/** Eigenes Foto? Bilder von Vinted sind nur verlinkt und lassen sich nicht bearbeiten. */
+const mine = (img: string) => img.startsWith('data:');
 /** Ältere Teile ohne Freistellung nachholen, eins nach dem anderen */
 let working = false;
 async function cutAll(tell: (left: number) => void) {
   if (working) return;
   working = true;
   try {
-    const todo = () => getState().closet.filter((o) => !o.wish && o.img && !o.cut);
+    const todo = () => getState().closet.filter((o) => !o.wish && mine(o.img) && !o.cut);
     for (let o = todo()[0]; o; o = todo()[0]) {
       tell(todo().length);
       const src = o.img, id = o.id;
@@ -40,7 +42,7 @@ export function Closet() {
   const [files, setFiles] = useState<File[]>([]);
   const [step, setStep] = useState(0);
   const [left, setLeft] = useState(0);
-  const waiting = closet.some((o) => o.img && !o.cut);
+  const waiting = closet.some((o) => mine(o.img) && !o.cut);
   useEffect(() => { if (waiting) void cutAll(setLeft); }, [waiting]);
   const next = () => { if (step + 1 < files.length) { setStep(step + 1); setEdit(blank()); } else { setFiles([]); setEdit(null); } };
   const many = <label className="btn soft"><Images size={18} /> Mehrere Fotos<input id="photos" className="hide" type="file" accept="image/*" multiple onChange={(e) => {
@@ -101,7 +103,7 @@ export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { o
     try {
       const r = await autocut(raw);
       if (!alive.current) return;
-      setO((x) => ({ ...x, ...cutFields(raw, r), ...(r.ok && !picked && { c: r.kind }), ...(r.ok && !x.color && { color: r.color }) }));
+      setO((x) => ({ ...x, ...cutFields(raw, r), ...(r.ok && (!picked || x.open) && { c: r.kind, open: undefined }), ...(r.ok && !x.color && { color: r.color }) }));
       if (!r.ok) toast('Kein einzelnes Teil erkannt. Zuschneiden hilft, oder ein Foto, auf dem das Teil ganz drauf ist.');
     } catch { toast('Freistellen klappt gerade nicht. Beim ersten Mal braucht es Internet.'); set({ cut: undefined }); }
     if (alive.current) setBusy(false);
@@ -123,7 +125,8 @@ export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { o
         <label className={`photo ${o.cut === 'auto' ? 'clear' : ''} ${busy ? 'busy' : ''}`}>{o.img ? <img src={o.img} alt="Foto des Teils" /> : <><Camera size={28} /><span>{busy ? 'Lädt …' : o.wish ? 'Screenshot oder Foto auswählen' : 'Foto aufnehmen oder auswählen'}</span></>}
           {busy && o.img && <span className="tag" role="status">Hintergrund wird entfernt …</span>}
           <input id="photo" type="file" accept="image/*" disabled={busy} onChange={(e) => file(e.target.files?.[0])} /></label>
-        {o.img && !busy && <div className="wrap phototools">
+        {o.img && !busy && !mine(o.img) && <p className="meta">Bild von Vinted. Zum Freistellen lade einen Screenshot hoch.</p>}
+        {mine(o.img) && !busy && <div className="wrap phototools">
           {o.cut === 'auto' && o.raw && o.box && <button className="chip" onClick={() => setFixing(true)}><Brush size={16} /> Nachbessern</button>}
           <button className="chip" onClick={() => setCutting(true)}><Crop size={16} /> Zuschneiden</button>
           {o.cut === 'auto' && o.raw ? <button className="chip" onClick={() => set({ img: o.raw!, raw: undefined, cut: 'no', box: undefined, ratio: undefined })}>Original behalten</button>
@@ -132,7 +135,7 @@ export function OwnForm({ own, known, onClose, file: first, step, onSaved }: { o
       </>}
       {known && o.wish && !editing && <WorthIt thing={thingOf(o)} />}
       <h3>Kategorie</h3>
-      <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={o.c === c.id} onClick={() => { setPicked(true); set({ c: c.id }); }}>{c.name}</Chip>)}</div>
+      <div className="wrap">{CATS.map((c) => <Chip key={c.id} on={!o.open && o.c === c.id} onClick={() => { setPicked(true); set({ c: c.id, open: undefined }); }}>{c.name}</Chip>)}</div>
       <div className="fields">
         <label>Name<input id="o-name" value={o.name} onChange={(e) => set({ name: e.target.value })} placeholder="Schwarze Baggy" /></label>
         <label>Marke<input id="o-brand" value={o.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Southpole" /></label>
